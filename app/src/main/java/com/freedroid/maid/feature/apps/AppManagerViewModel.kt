@@ -8,6 +8,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.Process
 import android.os.storage.StorageManager
 import androidx.lifecycle.AndroidViewModel
@@ -58,7 +59,8 @@ data class AppManagerUiState(
     val isAccessibilityEnabled: Boolean = false,
     val isAutomationRunning: Boolean = false,
     val currentAutomatingPkg: String? = null,
-    val automationProgress: Pair<Int, Int> = Pair(0, 0)
+    val automationProgress: Pair<Int, Int> = Pair(0, 0),
+    val backupMessage: String? = null
 ) {
     val selectedCacheBytes: Long
         get() = cacheCandidates.filter { it.isSelected }.sumOf { it.cacheSize }
@@ -311,5 +313,47 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
             data = Uri.parse("package:$packageName")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+    }
+
+    fun backupApk(packageName: String) {
+        viewModelScope.launch {
+            val res: Result<String> = withContext(Dispatchers.IO) {
+                try {
+                    val pm = getApplication<Application>().packageManager
+                    val appInfo = pm.getApplicationInfo(packageName, 0)
+                    val baseApk = File(appInfo.sourceDir)
+                    if (!baseApk.exists() || !baseApk.canRead()) {
+                        return@withContext Result.failure<String>(Exception("Cannot read source APK"))
+                    }
+
+                    val appLabel = pm.getApplicationLabel(appInfo).toString().replace("[^a-zA-Z0-9.-]".toRegex(), "_")
+                    val pInfo = pm.getPackageInfo(packageName, 0)
+                    val versionName = pInfo.versionName ?: "1.0"
+
+                    val backupDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "DroidMaid/Backups")
+                    if (!backupDir.exists()) backupDir.mkdirs()
+
+                    val targetFile = File(backupDir, "${appLabel}_v${versionName}_${packageName}.apk")
+                    baseApk.copyTo(targetFile, overwrite = true)
+                    Result.success(targetFile.name)
+                } catch (e: Exception) {
+                    Result.failure<String>(e)
+                }
+            }
+
+            if (res.isSuccess) {
+                _uiState.value = _uiState.value.copy(
+                    backupMessage = "APK backed up to Downloads/DroidMaid/Backups/${res.getOrNull()}"
+                )
+            } else {
+                _uiState.value = _uiState.value.copy(
+                    backupMessage = "Backup failed: ${res.exceptionOrNull()?.message}"
+                )
+            }
+        }
+    }
+
+    fun dismissBackupMessage() {
+        _uiState.value = _uiState.value.copy(backupMessage = null)
     }
 }

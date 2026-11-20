@@ -1,13 +1,13 @@
 ================================================================================
-DROID MAID — BUILD INFORMATION (RELEASE v0.2.0-alpha)
+DROID MAID — BUILD INFORMATION (RELEASE v0.3.0-alpha)
 ================================================================================
 
 Application Name:     Droid Maid
 Package Name:         com.freedroid.maid
-Version Name:         0.2.0-alpha
-Version Code:         2
+Version Name:         0.3.0-alpha
+Version Code:         3
 Build Type:           Release (Signed) & Debug
-Build Date:           2026-11-20
+Build Date:           2026-11-21
 Target OS:            Android 16 (API 36)
 Minimum Supported OS: Android 8.0 (API 26)
 Compile SDK:          36
@@ -23,74 +23,46 @@ Toolchain Information:
   WorkManager:        2.9.1
   Shizuku API:        13.1.5
 
-Signature Design & Architectural Features (v0.2.0-alpha):
-  1. Screen A — Home Dashboard (Exact Reference Recreation):
-     - Pure black background (#000000).
-     - Minimal top-right settings icon.
-     - Large glowing emerald particle-wave sphere in upper-middle.
-     - Storage information displayed in center of sphere (large bold used storage typography, GB underneath).
-     - Optimization message ("Storage can be optimized") below sphere.
-     - Green Optimize action pill button (#00D6A0, black text) initiating Cleaning flow.
-     - Four dark charcoal feature cards in a 2x2 grid (#171717): Cleaner, Storage, Duplicates, Media.
-     - Full-width Manage Installed Apps card at the bottom with total apps summary.
+Signature Design & Architectural Features:
+  1. Exact Reference Visual Identity (Screens A, B, C):
+     - Screen A: Pure black background (#000000), glowing 3D emerald particle-wave sphere,
+       centered storage metrics, quick "Optimize" pill, 2x2 grid cards (#171717), and full-width
+       app manager bottom card.
+     - Screen B: Animated live cleaning sphere showing scanned size and files, with anchored
+       statistics card reporting real engine findings.
+     - Screen C: Deep clean overview with storage percentage, emerald progress line, available
+       space breakdown, and categorized recommendations with circular action icons.
 
-  2. Screen B — Cleaning Progress (Exact Reference Recreation):
-     - Black background (#000000).
-     - Centered title: "Cleaning...".
-     - Minimal top-right settings/action icon.
-     - Large animated emerald particle-wave sphere responding visually to live scan progress.
-     - Actual live cleaning info displayed inside sphere (scanned size and file phase).
-     - Dark charcoal statistics card (#171717) anchored near bottom with real engine metrics:
-       * Cache files (System & app caches)
-       * Obsolete files (Leftover APKs & temp files)
-       * Residuals (Empty folders & logs)
-       * Reclaimable storage data
-     - Safe Stop/Cancel and Deep Clean review transitions.
+  2. Six Advanced Maintenance & System Features (NEW in v0.3.0-alpha):
+     - CorpseFinder: Orphaned app residue scanner detecting directories left behind by
+       uninstalled packages across /sdcard/, Android/media/, and Android/obb/.
+     - Instant Shizuku Cache Trim: Privileged pm trim-caches 999G execution reclaiming system
+       and app caches in <1 second without UI automation.
+     - WhatsApp & Telegram Messenger Media Cleaner: Deep scanning for 24h expired status previews,
+       duplicate sent media, voice notes older than 30 days, and animated sticker caches.
+     - Burst & Similar Photo Culler: Identifies rapid camera sequences (<=2.5 seconds),
+       recommends keeping the best shot, and stages redundant shots for user review.
+     - APK Vault: One-tap base APK extractor and offline versioned backup to
+       /sdcard/Download/DroidMaid/Backups/.
+     - Flash Storage Hardware Benchmark: Non-destructive 16 MB NAND read/write test with fsync(),
+       filesystem type detection (F2FS / EXT4), and hardware health rating.
 
-  3. Screen C — Deep Clean (Exact Reference Recreation):
-     - Black background (#000000).
-     - Upper-left back navigation arrow.
-     - Centered title: "Deep clean".
-     - Storage usage percentage in prominent white text (e.g. 32%).
-     - Thin horizontal emerald storage progress bar (#00D6A0) on subtle dark track.
-     - Available storage info underneath (e.g. "34.3 GB available of 50.5 GB").
-     - Vertical stack of rounded dark-grey recommendation cards (#171717) with circular action icons:
-       * Rarely used applications / App cache
-       * Large files
-       * Duplicate photos & files
-       * APK installation files
-     - All preview, selection, and confirmation safeguards strictly preserved.
-
-  4. Critical AppCleaner Accessibility Safety Invariants:
-     - Strict Negative Filters: Completely prevents clicking "Clear storage", "Clear data",
-       "Delete app data", or any destructive database wiping options.
+  3. Non-Destructive Invariants & Accessibility Safeguards:
+     - Strict Negative Filters: Prohibits clicking "Clear storage", "Clear data", or any database wiping options.
      - Positive Matchers: Requires nodes to strictly contain "cache" and clear/wipe phrases.
-     - Emergency Dialog Interceptor: Automatically dismisses or clicks Cancel if an OEM or
-       system prompt ever asks to delete application data.
-     - Removed blind button ID matching (button1/button3) and generic "clear" dialog confirmations.
+     - Emergency Dialog Interceptor: Dismisses or cancels any system prompt asking to delete application data.
+     - Zero unconfirmed deletions across all scan tools.
 
-  5. Comprehensive "Nothing Found" Empty States Across All Modules:
-     - Duplicate Finder: "NO Duplicate Files Found" with SHA-256 completion badge and rescan action.
-     - Junk Cleaner: "NO Junk Files Found" with clean storage status verification.
-     - App Manager: "NO Applications Found" with query-specific feedback and "Clear Search".
-     - Storage Analyzer: "NO Files Found" for active searches and "Folder is Empty" for empty dirs.
-     - Media Cleanup: "NO Media Files Found" for all category filters.
-     - Cleaning History: "NO Cleaning History" with automatic logging prompt.
-
-  6. Signature Visual Identity:
-     - Strict color palette: #000000 (Black), #171717 (Charcoal Card), #202020 (Secondary Card),
-       #FFFFFF (Primary Text), #999999 (Secondary Text), #00D6A0 (Emerald Accent), #00FFB2 (Glow).
-     - High-performance Emerald Particle-Wave Sphere: 3D perspective projection, organic sinusoidal
-       surface wave perturbations, flowing latitude contours, depth-shaded luminous particles,
-       and zero heap allocations inside Canvas onDraw (tuned for 3 GB RAM Unisoc T603).
-     - Seamless adaptive layout for 720x1650 without text clipping or horizontal wrapping.
+  4. Dedicated "Nothing Found" Empty States:
+     - Clear, informative empty states across Duplicate Finder, Junk Cleaner, CorpseFinder,
+       App Manager search, Storage Analyzer, and Media Cleanup.
 
 Artifacts:
-  Release APK:        release/Droid-Maid-v0.2.0-alpha.apk
-  Debug APK:          release/Droid-Maid-v0.2.0-alpha-debug.apk
+  Release APK:        release/Droid-Maid-v0.3.0-alpha.apk
+  Debug APK:          release/Droid-Maid-v0.3.0-alpha-debug.apk
   Standard Debug APK: app/build/outputs/apk/debug/app-debug.apk
 
 SHA-256 Checksums:
-  927d5d73152282e773fca11479767896a5a7308589cfe9d4e08813dae74eb8c6  Droid-Maid-v0.2.0-alpha.apk
-  373a5707ca4befe2130dc212c83b63c3bf4631368d5a102e6cf3125047d3bf4c  Droid-Maid-v0.2.0-alpha-debug.apk
+  9bd25314d4b650e60f1f25cca11b48dc582e4cf80b5e4c3f58db1dea74c4f7c0  Droid-Maid-v0.3.0-alpha.apk
+  7917065b444e356e1cc4cbd644af5268a1dd39352e1dc1b6271b7094120a7a68  Droid-Maid-v0.3.0-alpha-debug.apk
 ================================================================================

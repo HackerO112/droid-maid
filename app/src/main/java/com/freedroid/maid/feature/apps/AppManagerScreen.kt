@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
@@ -493,6 +494,7 @@ fun AppManagerScreen(
                                 app = app,
                                 onOpen = { viewModel.launchApp(app.packageName) },
                                 onSettings = { viewModel.openAppSettings(app.packageName) },
+                                onBackup = { viewModel.backupApk(app.packageName) },
                                 onUninstall = {
                                     val intent = viewModel.getUninstallIntent(app.packageName)
                                     context.startActivity(intent)
@@ -709,6 +711,20 @@ fun AppManagerScreen(
             }
         )
     }
+
+    // Backup Result Alert
+    uiState.backupMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissBackupMessage() },
+            title = { Text("APK Vault Backup", fontWeight = FontWeight.Bold) },
+            text = { Text(msg) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.dismissBackupMessage() }) {
+                    Text("OK", color = CyanNeon)
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -807,6 +823,7 @@ fun PremiumAppCard(
     app: AppInfoItem,
     onOpen: () -> Unit,
     onSettings: () -> Unit,
+    onBackup: () -> Unit,
     onUninstall: () -> Unit
 ) {
     Card(
@@ -932,6 +949,14 @@ fun PremiumAppCard(
                             imageVector = Icons.Default.Info,
                             contentDescription = "App Info",
                             tint = TextSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    IconButton(onClick = onBackup, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.FileDownload,
+                            contentDescription = "Backup APK",
+                            tint = CyanNeon,
                             modifier = Modifier.size(18.dp)
                         )
                     }

@@ -211,7 +211,7 @@ fun MediaCleanupScreen(
                         selected = uiState.selectedTab == tab,
                         onClick = { viewModel.setTab(tab) },
                         text = {
-                            Text("${tab.title.substringBefore(" (")} ($count)")
+                            Text("${tab.title} ($count)")
                         }
                     )
                 }
@@ -464,6 +464,16 @@ fun MediaItemRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (item.subtitle != null) {
+                    Text(
+                        text = item.subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TealAccent,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Text(
                     text = "${item.path} · ${dateFormat.format(Date(item.dateAdded))}",
                     style = MaterialTheme.typography.labelSmall,

@@ -1,0 +1,108 @@
+package com.freedroid.maid
+
+import com.freedroid.maid.core.model.BurstPhotoGroup
+import com.freedroid.maid.core.model.BurstPhotoItem
+import com.freedroid.maid.core.model.CorpseItem
+import com.freedroid.maid.core.model.MessengerCategory
+import com.freedroid.maid.core.model.MessengerType
+import com.freedroid.maid.core.storage.StorageBenchmarkResult
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class AdvancedFeaturesTest {
+
+    @Test
+    fun testCorpseItemProperties() {
+        val corpse = CorpseItem(
+            id = "c1",
+            name = "org.example.uninstalled",
+            path = "/storage/emulated/0/Android/media/org.example.uninstalled",
+            size = 1048576L,
+            fileCount = 12,
+            suspectedPackage = "org.example.uninstalled",
+            lastModified = System.currentTimeMillis(),
+            isSelected = true
+        )
+
+        assertEquals("org.example.uninstalled", corpse.name)
+        assertEquals(1048576L, corpse.size)
+        assertEquals(12, corpse.fileCount)
+        assertTrue(corpse.isSelected)
+        assertEquals("/storage/emulated/0/Android/media/org.example.uninstalled", corpse.file.path)
+    }
+
+    @Test
+    fun testBurstPhotoGroupSelection() {
+        val item1 = BurstPhotoItem(
+            id = "p1",
+            path = "/sdcard/DCIM/Camera/p1.jpg",
+            name = "p1.jpg",
+            dateTaken = 1000L,
+            size = 2048576L,
+            isOriginalRecommendation = true,
+            isSelectedForDeletion = false
+        )
+        val item2 = BurstPhotoItem(
+            id = "p2",
+            path = "/sdcard/DCIM/Camera/p2.jpg",
+            name = "p2.jpg",
+            dateTaken = 1800L,
+            size = 2040000L,
+            isOriginalRecommendation = false,
+            isSelectedForDeletion = true
+        )
+        val item3 = BurstPhotoItem(
+            id = "p3",
+            path = "/sdcard/DCIM/Camera/p3.jpg",
+            name = "p3.jpg",
+            dateTaken = 2400L,
+            size = 2050000L,
+            isOriginalRecommendation = false,
+            isSelectedForDeletion = true
+        )
+
+        val group = BurstPhotoGroup(
+            id = "group_1000",
+            timestamp = 1000L,
+            photos = listOf(item1, item2, item3)
+        )
+
+        assertEquals(3, group.photos.size)
+        assertEquals(2040000L + 2050000L, group.wastedBytes)
+        assertEquals(2048576L + 2040000L + 2050000L, group.totalBytes)
+        assertTrue(group.photos.first().isOriginalRecommendation)
+    }
+
+    @Test
+    fun testMessengerCategoryProperties() {
+        val statusCategory = MessengerCategory.STATUSES
+        val sentCategory = MessengerCategory.SENT_MEDIA
+        val voiceNotes = MessengerCategory.VOICE_NOTES
+        val stickerCache = MessengerCategory.STICKERS_GIFS
+
+        assertEquals("Statuses (24h Expired)", statusCategory.title)
+        assertEquals("Sent Media Copies", sentCategory.title)
+        assertEquals("Old Voice Notes (>30d)", voiceNotes.title)
+        assertEquals("Stickers & Animation Caches", stickerCache.title)
+    }
+
+    @Test
+    fun testStorageBenchmarkResultEvaluation() {
+        val benchResult = StorageBenchmarkResult(
+            readSpeedMbPs = 245.5,
+            writeSpeedMbPs = 120.2,
+            filesystemType = "f2fs",
+            totalBytes = 64L * 1024 * 1024 * 1024,
+            freeBytes = 32L * 1024 * 1024 * 1024,
+            performanceRating = "EXCELLENT (High-Speed NAND)"
+        )
+
+        assertEquals(245.5, benchResult.readSpeedMbPs, 0.01)
+        assertEquals(120.2, benchResult.writeSpeedMbPs, 0.01)
+        assertEquals("f2fs", benchResult.filesystemType)
+        assertTrue(benchResult.performanceRating.contains("EXCELLENT"))
+    }
+}

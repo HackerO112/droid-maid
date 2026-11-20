@@ -5,7 +5,6 @@ import android.content.ContentUris
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.lifecycle.AndroidViewModel
@@ -15,13 +14,15 @@ import com.freedroid.maid.core.database.CleaningRecordEntity
 import com.freedroid.maid.core.model.CleaningResult
 import com.freedroid.maid.core.model.MediaCleanupType
 import com.freedroid.maid.core.model.MediaItem
-import com.freedroid.maid.core.storage.SafManager
+import com.freedroid.maid.core.storage.MessengerScanner
+import com.freedroid.maid.core.storage.PhotoCullerScanner
 import com.freedroid.maid.core.storage.StorageUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -49,6 +50,8 @@ data class MediaCleanupUiState(
 class MediaCleanupViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = (application as DroidMaidApp).database
+    private val messengerScanner = MessengerScanner(application)
+    private val photoCullerScanner = PhotoCullerScanner(application)
 
     private val _uiState = MutableStateFlow(MediaCleanupUiState())
     val uiState: StateFlow<MediaCleanupUiState> = _uiState.asStateFlow()
@@ -107,8 +110,8 @@ class MediaCleanupViewModel(application: Application) : AndroidViewModel(applica
                             val path = cursor.getString(dataCol) ?: ""
                             val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
 
-                            val isScreenshot = name.contains("screenshot", ignoreCase = true) ||
-                                    path.contains("screenshot", ignoreCase = true)
+                            val isScreenshot = path.contains("screenshot", ignoreCase = true) ||
+                                    name.contains("screenshot", ignoreCase = true)
 
                             if (isScreenshot) {
                                 results.add(
@@ -190,6 +193,49 @@ class MediaCleanupViewModel(application: Application) : AndroidViewModel(applica
                     }
                 }
 
+                // 4. Scan WhatsApp & Telegram Messenger Media
+                try {
+                    val messengerItems = messengerScanner.scanMessengerMedia().firstOrNull() ?: emptyList()
+                    for (item in messengerItems) {
+                        results.add(
+                            MediaItem(
+                                id = item.path.hashCode().toLong(),
+                                uri = Uri.fromFile(item.file),
+                                path = item.path,
+                                name = item.name,
+                                size = item.size,
+                                mimeType = StorageUtils.getMimeType(item.file),
+                                dateAdded = item.lastModified,
+                                cleanupType = MediaCleanupType.MESSENGER_MEDIA,
+                                subtitle = "${item.type.title} • ${item.category.title}"
+                            )
+                        )
+                    }
+                } catch (_: Exception) {}
+
+                // 5. Scan Burst Photo Sequences
+                try {
+                    val burstGroups = photoCullerScanner.scanBurstAndSimilarPhotos().firstOrNull() ?: emptyList()
+                    for (group in burstGroups) {
+                        for (photo in group.photos) {
+                            results.add(
+                                MediaItem(
+                                    id = photo.path.hashCode().toLong(),
+                                    uri = Uri.fromFile(photo.file),
+                                    path = photo.path,
+                                    name = photo.name,
+                                    size = photo.size,
+                                    mimeType = StorageUtils.getMimeType(photo.file),
+                                    dateAdded = photo.dateTaken,
+                                    cleanupType = MediaCleanupType.BURST_PHOTOS,
+                                    isSelected = photo.isSelectedForDeletion,
+                                    subtitle = if (photo.isOriginalRecommendation) "Best Shot (Preserve)" else "Redundant Burst Shot"
+                                )
+                            )
+                        }
+                    }
+                } catch (_: Exception) {}
+
                 results
             }
 
@@ -248,12 +294,13 @@ class MediaCleanupViewModel(application: Application) : AndroidViewModel(applica
                             FileOutputStream(targetFile).use { fos ->
                                 bitmap.compress(Bitmap.CompressFormat.JPEG, qualityPercent.coerceIn(10, 100), fos)
                             }
-                            totalCompressedBytes += targetFile.length()
-                            savedPath = outDir.absolutePath
-                            bitmap.recycle()
 
-                            if (!preserveOriginal) {
-                                SafManager.deleteFileVerified(originalFile)
+                            val compressedSize = targetFile.length()
+                            totalCompressedBytes += compressedSize
+                            savedPath = outDir.absolutePath
+
+                            if (!preserveOriginal && compressedSize < originalSize) {
+                                originalFile.delete()
                             }
                         }
                     } catch (_: Exception) {}
@@ -266,58 +313,61 @@ class MediaCleanupViewModel(application: Application) : AndroidViewModel(applica
                 compressedResultPath = savedPath,
                 compressedSizeSavings = savings
             )
+
+            loadMedia()
         }
     }
 
     fun deleteSelectedMedia() {
         viewModelScope.launch {
             val toDelete = _uiState.value.selectedItems
-            var freed = 0L
+            if (toDelete.isEmpty()) return@launch
+
             var success = 0
-            var fail = 0
+            var failed = 0
+            var freedBytes = 0L
 
             withContext(Dispatchers.IO) {
                 for (item in toDelete) {
-                    val file = File(item.path)
-                    val len = item.size
-                    val deleted = SafManager.deleteFileVerified(file)
-                    if (deleted) {
-                        freed += len
-                        success++
-                    } else {
-                        fail++
+                    try {
+                        val file = File(item.path)
+                        val s = file.length()
+                        if (file.delete()) {
+                            success++
+                            freedBytes += s
+                        } else {
+                            failed++
+                        }
+                    } catch (_: Exception) {
+                        failed++
                     }
                 }
 
                 if (success > 0) {
                     db.cleaningDao().insertRecord(
                         CleaningRecordEntity(
+                            timestamp = System.currentTimeMillis(),
                             operationType = "Media Cleanup",
                             fileCount = success,
-                            bytesFreed = freed,
-                            isSuccess = fail == 0,
-                            details = "Removed $success media files"
+                            bytesFreed = freedBytes,
+                            isSuccess = true,
+                            details = _uiState.value.selectedTab.title
                         )
                     )
                 }
             }
 
-            val remaining = _uiState.value.items.filter { item ->
-                !toDelete.any { it.id == item.id }
-            }
-
-            val result = CleaningResult(
-                operationType = "Media Cleanup",
-                totalFilesAttempted = toDelete.size,
-                successfulDeletions = success,
-                failedDeletions = fail,
-                bytesFreed = freed
-            )
-
             _uiState.value = _uiState.value.copy(
-                items = remaining,
-                cleaningResult = result
+                cleaningResult = CleaningResult(
+                    operationType = "Media Cleanup",
+                    totalFilesAttempted = success + failed,
+                    successfulDeletions = success,
+                    failedDeletions = failed,
+                    bytesFreed = freedBytes
+                )
             )
+
+            loadMedia()
         }
     }
 

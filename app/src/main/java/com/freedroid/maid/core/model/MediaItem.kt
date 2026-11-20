@@ -3,10 +3,12 @@ package com.freedroid.maid.core.model
 import android.net.Uri
 
 enum class MediaCleanupType(val title: String) {
-    LARGE_IMAGES("Large Images (>5MB)"),
-    LARGE_VIDEOS("Large Videos (>50MB)"),
+    LARGE_IMAGES("Large Images"),
+    LARGE_VIDEOS("Large Videos"),
     SCREENSHOTS("Screenshots"),
-    OLD_DOWNLOADS("Old Downloads (>30 Days)")
+    OLD_DOWNLOADS("Downloads"),
+    MESSENGER_MEDIA("WhatsApp & Telegram"),
+    BURST_PHOTOS("Burst Sequences")
 }
 
 data class MediaItem(
@@ -20,5 +22,6 @@ data class MediaItem(
     val width: Int = 0,
     val height: Int = 0,
     val cleanupType: MediaCleanupType,
-    val isSelected: Boolean = false
+    val isSelected: Boolean = false,
+    val subtitle: String? = null
 )

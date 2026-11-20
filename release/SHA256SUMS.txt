@@ -1,2 +1,2 @@
-927d5d73152282e773fca11479767896a5a7308589cfe9d4e08813dae74eb8c6  Droid-Maid-v0.2.0-alpha.apk
-373a5707ca4befe2130dc212c83b63c3bf4631368d5a102e6cf3125047d3bf4c  Droid-Maid-v0.2.0-alpha-debug.apk
+9bd25314d4b650e60f1f25cca11b48dc582e4cf80b5e4c3f58db1dea74c4f7c0  Droid-Maid-v0.3.0-alpha.apk
+7917065b444e356e1cc4cbd644af5268a1dd39352e1dc1b6271b7094120a7a68  Droid-Maid-v0.3.0-alpha-debug.apk

@@ -24,10 +24,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
@@ -36,6 +39,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -43,6 +47,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,7 +77,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.freedroid.maid.core.database.CustomRuleEntity
 import com.freedroid.maid.core.database.ExclusionEntity
+import com.freedroid.maid.core.model.CorpseItem
 import com.freedroid.maid.core.storage.SafManager
+import com.freedroid.maid.core.storage.StorageBenchmarkResult
+import com.freedroid.maid.core.storage.StorageUtils
 import com.freedroid.maid.core.theme.AmberGlow
 import com.freedroid.maid.core.theme.BlueElectric
 import com.freedroid.maid.core.theme.CoralGlow
@@ -102,6 +110,7 @@ fun AdvancedToolsScreen(
 
     var showAddExclusionDialog by remember { mutableStateOf(false) }
     var showAddRuleDialog by remember { mutableStateOf(false) }
+    var showConfirmCorpseDeleteDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -219,6 +228,376 @@ fun AdvancedToolsScreen(
                             color = TextMuted,
                             fontSize = 12.sp
                         )
+
+                        if (uiState.isShizukuRunning && uiState.hasShizukuPermission) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Instant Cache Trim (pm trim-caches)",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = TextPrimary
+                                    )
+                                    Text(
+                                        text = "Reclaims all app cache instantly via binder call without UI automation.",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TextMuted
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Button(
+                                    onClick = { viewModel.trimCachesViaShizuku() },
+                                    enabled = !uiState.isShizukuTrimming,
+                                    colors = ButtonDefaults.buttonColors(containerColor = CyanNeon),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    if (uiState.isShizukuTrimming) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(14.dp),
+                                            color = ObsidianSurface,
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Default.FlashOn,
+                                            contentDescription = null,
+                                            tint = ObsidianSurface,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Trim Now", color = ObsidianSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+
+                            uiState.shizukuTrimResult?.let { resultMsg ->
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = TealAccent,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = resultMsg,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = TealAccent,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        IconButton(
+                                            onClick = { viewModel.clearShizukuTrimResult() },
+                                            modifier = Modifier.size(24.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Dismiss",
+                                                tint = TextMuted,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // CorpseFinder (Orphaned App Residues)
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = ObsidianCard)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(AmberGlow.copy(alpha = 0.15f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.DeleteSweep,
+                                        contentDescription = null,
+                                        tint = AmberGlow,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = "CorpseFinder",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextPrimary
+                                    )
+                                    Text(
+                                        text = "Orphaned App Residues",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TextMuted
+                                    )
+                                }
+                            }
+
+                            Button(
+                                onClick = { viewModel.scanCorpseFiles() },
+                                enabled = !uiState.isScanningCorpses,
+                                colors = ButtonDefaults.buttonColors(containerColor = AmberGlow),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                if (uiState.isScanningCorpses) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(14.dp),
+                                        color = ObsidianSurface,
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Text("Scan", color = ObsidianSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Finds abandoned directories and residue files left in storage by uninstalled applications.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextMuted,
+                            fontSize = 12.sp
+                        )
+
+                        if (uiState.corpseScanFinished) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            if (uiState.corpseItems.isEmpty()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(TealAccent.copy(alpha = 0.1f))
+                                        .padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.Check, contentDescription = null, tint = TealAccent, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("No orphaned app residues found. Clean!", color = TealAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${uiState.corpseItems.size} corpses (${StorageUtils.formatBytes(uiState.totalCorpseBytes)})",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = TextPrimary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Button(
+                                        onClick = { showConfirmCorpseDeleteDialog = true },
+                                        colors = ButtonDefaults.buttonColors(containerColor = CoralGlow),
+                                        shape = RoundedCornerShape(8.dp),
+                                        enabled = uiState.corpseItems.any { it.isSelected }
+                                    ) {
+                                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp), tint = ObsidianSurface)
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Delete", color = ObsidianSurface, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    uiState.corpseItems.forEach { item ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(ObsidianSurface)
+                                                .clickable { viewModel.toggleCorpseSelection(item.id) }
+                                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Checkbox(
+                                                checked = item.isSelected,
+                                                onCheckedChange = { viewModel.toggleCorpseSelection(item.id) },
+                                                colors = CheckboxDefaults.colors(
+                                                    checkedColor = AmberGlow,
+                                                    checkmarkColor = ObsidianSurface
+                                                ),
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = item.name,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = TextPrimary
+                                                )
+                                                Text(
+                                                    text = "Package: ${item.suspectedPackage}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = TextMuted,
+                                                    fontSize = 10.sp
+                                                )
+                                            }
+                                            Text(
+                                                text = StorageUtils.formatBytes(item.size),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = AmberGlow,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Storage Hardware Benchmark Card
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = ObsidianCard)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(CyanNeon.copy(alpha = 0.15f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Speed,
+                                        contentDescription = null,
+                                        tint = CyanNeon,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = "Hardware Storage Benchmark",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextPrimary
+                                    )
+                                    Text(
+                                        text = "NAND Read / Write Flash Benchmark",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TextMuted
+                                    )
+                                }
+                            }
+
+                            Button(
+                                onClick = { viewModel.runStorageBenchmark() },
+                                enabled = !uiState.isBenchmarking,
+                                colors = ButtonDefaults.buttonColors(containerColor = CyanNeon),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                if (uiState.isBenchmarking) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(14.dp),
+                                        color = ObsidianSurface,
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Text("Benchmark", color = ObsidianSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Executes physical 16 MB sequential write and read with fsync() to evaluate flash performance and detect filesystem (F2FS / EXT4).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextMuted,
+                            fontSize = 12.sp
+                        )
+
+                        uiState.benchmarkResult?.let { bench ->
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(ObsidianSurface)
+                                    .padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceAround,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("Sequential Write", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                                    Text(
+                                        text = "${String.format("%.1f", bench.writeSpeedMbPs)} MB/s",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TealAccent
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("Sequential Read", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                                    Text(
+                                        text = "${String.format("%.1f", bench.readSpeedMbPs)} MB/s",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = CyanNeon
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("Filesystem", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                                    Text(
+                                        text = bench.filesystemType.uppercase(),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AmberGlow
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Health Rating: ${bench.performanceRating}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TealAccent,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }
@@ -616,6 +995,35 @@ fun AdvancedToolsScreen(
             },
             dismissButton = {
                 OutlinedButton(onClick = { showAddRuleDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Confirm Corpse Deletion Dialog
+    if (showConfirmCorpseDeleteDialog) {
+        val selectedCount = uiState.corpseItems.count { it.isSelected }
+        val selectedBytes = StorageUtils.formatBytes(uiState.totalCorpseBytes)
+        AlertDialog(
+            onDismissRequest = { showConfirmCorpseDeleteDialog = false },
+            title = { Text("Delete Orphaned Residues?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("Permanently delete $selectedCount orphaned folders ($selectedBytes)? These files belong to applications that are no longer installed on this device.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteSelectedCorpses()
+                        showConfirmCorpseDeleteDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CoralGlow)
+                ) {
+                    Text("Delete Permanently", color = ObsidianSurface, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showConfirmCorpseDeleteDialog = false }) {
                     Text("Cancel")
                 }
             }

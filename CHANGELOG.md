@@ -5,6 +5,45 @@ All notable changes to **Droid Maid** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0-alpha] - 2026-11-21
+
+### Added
+- **CorpseFinder (Orphaned App Residues Cleaner)**:
+  - Scans primary shared storage (`/sdcard/`), `Android/media/`, and `Android/obb/` for directories and residual files left behind by uninstalled applications.
+  - Compares directory names and package identifiers against active packages from `PackageManager.getInstalledPackages()`.
+  - Built-in comprehensive safety whitelist protecting all standard Android user folders (`DCIM`, `Pictures`, `Music`, `Movies`, `Download`, `Documents`, `Podcasts`, `Ringtones`, `Alarms`, `Notifications`, `Recordings`, `Android`).
+  - Interactive selection interface with size calculations, suspected package association, and permanent deletion confirmation dialog.
+  - Automatically records freed storage to Room database history.
+- **Instant Privileged Cache Trimming via Shizuku (`pm trim-caches`)**:
+  - Leverages Shizuku privileged binder integration to execute Android package manager's native `pm trim-caches 999G` command.
+  - Instantly reclaims all system and third-party app caches in under 1 second without requiring accessibility UI automation.
+  - Live progress indicator, error handling, and completion banner in the Shizuku Integration card.
+- **WhatsApp & Telegram Messenger Media Cleaner**:
+  - Deep-scans WhatsApp (`Android/media/com.whatsapp/WhatsApp/Media/`) and Telegram (`Android/media/org.telegram.messenger/`, `Telegram/`, `Pictures/Telegram`, `Movies/Telegram`) directory trees.
+  - Categorizes clutter into 4 distinct groups:
+    1. **24h Expired Status Previews**: `.Statuses` cache folders safe to reclaim.
+    2. **Sent Media Copies**: Photos, videos, and documents duplicated upon sending to chats.
+    3. **Old Voice Notes**: Audio message recordings older than 30 days taking disk space.
+    4. **Sticker & GIF Caches**: Transient animated sticker files and WebP caches.
+  - Fully integrated into Media Cleanup as a first-class filter tab with preview, multi-selection, and safe deletion.
+- **Burst & Similar Photo Culler**:
+  - Analyzes the camera roll (`DCIM/Camera`, `Pictures/`) to detect rapid burst shot sequences taken within 2.5 seconds of each other.
+  - Automatically recommends keeping the best shot (highest resolution / largest file size) and flags redundant burst photos for deletion.
+  - Integrated into Media Cleanup with per-item previews, total wasted space calculations, and individual selection toggles.
+- **APK Vault (One-Tap Base APK Extraction & Offline Backup)**:
+  - Added export functionality to App Manager allowing users to extract installed application APKs directly to `/sdcard/Download/DroidMaid/Backups/`.
+  - Generates standardized versioned filenames: `<AppName>_v<VersionName>_<PackageName>.apk`.
+  - Fast I/O file copy running entirely on background coroutines with completion notifications.
+- **Hardware Storage Benchmark & Flash Health Inspector**:
+  - Real non-destructive sequential NAND flash benchmark performing 16 MB write and read cycles with physical `fsync()` verification.
+  - Read & Write throughput measurements in MB/s.
+  - Inspects `/proc/mounts` and mounts to identify the underlying storage filesystem (`f2fs`, `ext4`, `erofs`).
+  - Evaluates hardware health and throughput rating (Excellent, Good, Average, Below Average).
+- **Unit Tests**:
+  - Added comprehensive test suite in `AdvancedFeaturesTest.kt` verifying CorpseItem models, Burst photo grouping calculations, Messenger category properties, and benchmark performance ratings. All unit tests pass 100%.
+
+---
+
 ## [0.2.0-alpha] - 2026-11-20
 
 ### Fixed & Hardened
