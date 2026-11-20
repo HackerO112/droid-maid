@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Droid Maid</string>
+    <string name="app_tagline">Clean, Open, Autonomous Android Maintenance</string>
+    <string name="notification_channel_name">Droid Maid Scans</string>
+    <string name="notification_channel_desc">Notifications for scheduled maintenance and scan results</string>
+</resources>

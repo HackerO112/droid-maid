@@ -1,0 +1,94 @@
+# Droid Maid
+
+> **Clean, Open, Autonomous Android System & Storage Management**
+
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2026--36)-teal.svg)](#requirements)
+[![Language](https://img.shields.io/badge/Kotlin-2.0.20-purple.svg)](#tech-stack)
+[![UI](https://img.shields.io/badge/Jetpack%20Compose-Material%203-emerald.svg)](#user-interface)
+
+**Droid Maid** is a free, privacy-first, open-source Android maintenance and storage manager. Designed to serve as a modern alternative to proprietary or subscription-locked cleaning tools, Droid Maid operates with 100% on-device transparency, zero cloud telemetry, no advertisements, and zero artificial premium restrictions.
+
+---
+
+## Key Highlights
+
+- **Real Filesystem Operations**: No simulated animations or mock cleaners. Every byte freed is verified directly against Android filesystem APIs.
+- **Privacy By Design**: 100% offline. Scans, hashes, and files remain strictly on your device.
+- **Low-Memory Optimization**: Tailored to run smoothly on 3 GB RAM devices (such as the Unisoc T603 Redmi A3x) using bounded-memory coroutines and chunked streaming SHA-256 computation.
+- **Shizuku Support (Optional)**: Seamlessly integrates with Shizuku for elevated system capabilities when available, but never requires root or Shizuku for standard cleaning.
+- **Safety Guarantee**: Transparent deletion confirmation dialogs displaying exact item counts and byte values. Personal user directories and unique files are protected from accidental deletion.
+
+---
+
+## Core Modules
+
+### 1. Home Dashboard
+- Live internal and external storage usage metrics via `StatFs` and `StorageStatsManager`.
+- Real-time breakdown of storage by categories (Images, Videos, Audio, Documents, Apps, Other).
+- Lifetime space reclaimed metrics tracked via persistent SQLite/Room logs.
+- Quick navigation to every system module.
+
+### 2. Junk Cleaner
+- Scans system and application caches, obsolete APKs, empty folders, orphaned temp files, and logs.
+- Categorized collapsible views with individual and batch selection toggles.
+- Custom exclusion rules and user-defined matching patterns.
+
+### 3. Storage Analyzer
+- Interactive folder hierarchy traversal with breadcrumb navigation.
+- Real-time folder size aggregation using efficient, bounded traversal.
+- Top 10 largest files ranking across scanned folders.
+- Exportable storage analysis reports saved directly to device storage.
+
+### 4. Duplicate Finder
+- Staged exact matching algorithm:
+  1. Size-based pre-filtering to eliminate unique files without disk reads.
+  2. 32 KB chunked streaming SHA-256 hash generation for candidate files.
+  3. Exact hash clustering into duplicate sets.
+  4. Automatic "Recommended Original" tagging based on folder priority and file age.
+  5. Guaranteed preservation of at least one copy in every duplicate group.
+
+### 5. App Manager
+- Inventory of all installed user and system applications using modern package visibility declarations.
+- Package size breakdown (Code, Data, Cache) via `StorageStatsManager`.
+- Direct app launching, system app details navigation, and uninstallation triggers.
+
+### 6. Media Cleanup
+- Identification of large images (>5 MB), large videos (>50 MB), screenshots, and old downloads (>30 days).
+- Built-in safe image compressor: adjust compression quality (50%–95%) with before/after size savings and automatic backup of original photos.
+
+### 7. Advanced Tools & Settings
+- Shizuku service status, permission authorization, and binder status checking.
+- System permissions audit (All Files Access, Usage Stats, Notifications).
+- Custom exclusions manager and custom scanning rules editor.
+- Automated weekly scan scheduling via `WorkManager`.
+
+---
+
+## Installation & Artifacts
+
+Pre-built binaries are generated in the `release/` directory:
+- [Droid-Maid-v0.1.0-alpha.apk](file:///home/nothing/Projects/Droid_Maid/release/Droid-Maid-v0.1.0-alpha.apk) (Signed Release APK)
+- [Droid-Maid-v0.1.0-alpha-debug.apk](file:///home/nothing/Projects/Droid_Maid/release/Droid-Maid-v0.1.0-alpha-debug.apk) (Debug APK)
+- [SHA256SUMS.txt](file:///home/nothing/Projects/Droid_Maid/release/SHA256SUMS.txt)
+
+---
+
+## Tech Stack
+
+- **Kotlin**: 2.0.20
+- **Jetpack Compose**: BOM 2024.09.03 with Material 3 design system
+- **Android Gradle Plugin**: 8.5.2
+- **Coroutines & Flow**: 1.8.1
+- **Room Database**: 2.6.1 with KSP
+- **WorkManager**: 2.9.1
+- **Shizuku API**: 13.1.5
+- **Compile SDK**: 36 (Android 16)
+- **Min SDK**: 26 (Android 8.0)
+
+---
+
+## License
+
+Droid Maid is licensed under the [GNU General Public License v3.0](LICENSE).
+Developed by **FreeDroid Studio**.

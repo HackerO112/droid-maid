@@ -1,0 +1,54 @@
+================================================================================
+DROID MAID — BUILD INFORMATION
+================================================================================
+
+Application Name:     Droid Maid
+Package Name:         com.freedroid.maid
+Version Name:         0.1.0
+Version Code:         1
+Build Type:           Release (Signed) & Debug
+Build Date:           2026-11-20
+Target OS:            Android 16 (API 36)
+Minimum Supported OS: Android 8.0 (API 26)
+Compile SDK:          36
+Target Device:        Xiaomi Redmi A3x (Unisoc T603, 3GB RAM, 64GB Storage)
+
+Toolchain Information:
+  JDK:                OpenJDK 17.0.21+9 (Eclipse Temurin)
+  Gradle:             8.9
+  AGP:                8.5.2
+  Kotlin:             2.0.20
+  Jetpack Compose:    BOM 2024.09.03 (Material 3)
+  Room Database:      2.6.1 (KSP 2.0.20-1.0.25)
+  WorkManager:        2.9.1
+  Shizuku API:        13.1.5
+
+Artifacts:
+  Release APK:        release/Droid-Maid-v0.1.0-alpha.apk
+  Debug APK:          release/Droid-Maid-v0.1.0-alpha-debug.apk
+  Standard Debug APK: app/build/outputs/apk/debug/app-debug.apk
+
+SHA-256 Checksums:
+  9f5a15612627e65bfb017316466c0988a8ceb7e55b5327db2616eb1dccc0d1f0  Droid-Maid-v0.1.0-alpha.apk
+  04e508dcb1fbbb801fa97a4e5dda0105135040e611ad5d431fcfeffd850b508a  Droid-Maid-v0.1.0-alpha-debug.apk
+
+Signer Details (Release):
+  Alias:              droidmaid
+  Algorithm:          RSA 2048-bit (SHA256withRSA)
+  Keystore:           app/keystore/release.jks
+
+Permissions Included:
+  - android.permission.MANAGE_EXTERNAL_STORAGE (ScopedStorage ignored, API 30+)
+  - android.permission.READ_EXTERNAL_STORAGE (maxSdkVersion 32)
+  - android.permission.WRITE_EXTERNAL_STORAGE (maxSdkVersion 29)
+  - android.permission.READ_MEDIA_IMAGES (API 33+)
+  - android.permission.READ_MEDIA_VIDEO (API 33+)
+  - android.permission.READ_MEDIA_AUDIO (API 33+)
+  - android.permission.PACKAGE_USAGE_STATS (StorageStatsManager access)
+  - android.permission.QUERY_ALL_PACKAGES (Installed package inventory)
+  - android.permission.REQUEST_DELETE_PACKAGES (App uninstall intents)
+  - android.permission.POST_NOTIFICATIONS (API 33+ scan reminders)
+  - android.permission.RECEIVE_BOOT_COMPLETED (Scheduled scan reschedule)
+  - android.permission.WAKE_LOCK (WorkManager)
+  - moe.shizuku.manager.permission.API_V23 (Optional privileged binder)
+================================================================================
