@@ -132,7 +132,11 @@ fun DuplicateScreen(
                     onStop = { viewModel.stopScan() }
                 )
             } else if (uiState.groups.isEmpty()) {
-                EmptyDuplicateCard(onStartScan = { viewModel.startScan() })
+                if (uiState.hasScanned) {
+                    NoDuplicatesFoundCard(onScanAgain = { viewModel.startScan() })
+                } else {
+                    EmptyDuplicateCard(onStartScan = { viewModel.startScan() })
+                }
             }
 
             LazyColumn(
@@ -268,6 +272,78 @@ fun ScanningDuplicatesCard(
                 color = TealAccent,
                 trackColor = Slate800
             )
+        }
+    }
+}
+
+@Composable
+fun NoDuplicatesFoundCard(onScanAgain: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(CircleShape)
+                    .background(Slate850),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    modifier = Modifier.size(44.dp),
+                    tint = TealAccent
+                )
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = "NO Duplicate Files Found",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "All files across your storage are unique! No redundant copies or duplicate content was discovered.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Slate400,
+                modifier = Modifier.padding(horizontal = 24.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(TealAccent.copy(alpha = 0.12f))
+                    .border(0.5.dp, TealAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "Exact SHA-256 Analysis Complete",
+                    color = TealAccent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+            Button(
+                onClick = onScanAgain,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = TealAccent,
+                    contentColor = MaterialTheme.colorScheme.background
+                ),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Scan Again", fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

@@ -253,11 +253,41 @@ fun StorageAnalyzerScreen(
                         .padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "Folder is empty",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Slate400
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(CircleShape)
+                                .background(Slate850),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (uiState.searchQuery.isNotEmpty()) Icons.Default.Search else Icons.Default.Folder,
+                                contentDescription = null,
+                                modifier = Modifier.size(36.dp),
+                                tint = TealAccent
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = if (uiState.searchQuery.isNotEmpty()) "NO Files Found" else "Folder is Empty",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = if (uiState.searchQuery.isNotEmpty())
+                                "No files or folders matched '${uiState.searchQuery}' in this directory."
+                            else
+                                "This directory contains no accessible files or subfolders.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Slate400,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
                 }
             } else {
                 LazyColumn(

@@ -147,10 +147,14 @@ fun JunkScreen(
                     onStop = { viewModel.stopScan() }
                 )
             } else if (uiState.items.isEmpty()) {
-                EmptyOrInitialCard(
-                    isScanning = uiState.isScanning,
-                    onStartScan = { viewModel.startScan() }
-                )
+                if (uiState.hasScanned) {
+                    NoJunkFoundCard(onScanAgain = { viewModel.startScan() })
+                } else {
+                    EmptyOrInitialCard(
+                        isScanning = uiState.isScanning,
+                        onStartScan = { viewModel.startScan() }
+                    )
+                }
             }
 
             // Grouped Category List
@@ -349,6 +353,78 @@ fun ScanningProgressCard(
                     fontWeight = FontWeight.Bold,
                     color = CyanAccent
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun NoJunkFoundCard(onScanAgain: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(CircleShape)
+                    .background(Slate850),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    modifier = Modifier.size(44.dp),
+                    tint = TealAccent
+                )
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = "NO Junk Files Found",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Your device storage is clean and optimized! No temporary caches, obsolete APKs, or empty directories found.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Slate400,
+                modifier = Modifier.padding(horizontal = 24.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(TealAccent.copy(alpha = 0.12f))
+                    .border(0.5.dp, TealAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "Clean Storage Status Verified",
+                    color = TealAccent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+            Button(
+                onClick = onScanAgain,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = TealAccent,
+                    contentColor = MaterialTheme.colorScheme.background
+                ),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Scan Again", fontWeight = FontWeight.Bold)
             }
         }
     }

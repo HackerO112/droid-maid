@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0-alpha] - 2026-11-20
 
+### Fixed & Hardened
+- **Accessibility AppCleaner Critical Safety Guard**:
+  - Fixed an issue where the accessibility service could trigger "Clear storage" / "Clear data" on certain OEM settings screens due to generic button ID matching and broad keyword confirmation matching.
+  - Implemented multi-tier negative filtering (`isDestructiveDataOrStorage`) that completely prohibits clicking any node containing "storage", "data", "daten", "données", "datos", or "all data".
+  - Implemented strict positive filtering (`isSafeClearCacheButton`) that requires explicit "cache" keywords alongside clear/wipe action phrases.
+  - Added an emergency dialog interceptor (`dismissDangerousDataDeletionDialog`) that detects any system prompt asking to delete application data and immediately cancels or dismisses it.
+- **Empty Search & Scan States ("Nothing Found") Across All Modules**:
+  - **Duplicate Finder**: Added `hasScanned` state tracking. When a scan finishes and no duplicates are found, displays a dedicated **NO Duplicate Files Found** screen with SHA-256 analysis confirmation and a "Scan Again" button instead of reverting to the initial scan card.
+  - **Junk Cleaner**: Displays **NO Junk Files Found** with clean storage verification badge when zero junk items are detected.
+  - **App Manager**: Displays **NO Applications Found** with clear query feedback and a "Clear Search" button when searching installed packages, as well as an empty cache prompt in AppCleaner mode.
+  - **Storage Analyzer**: Displays **NO Files Found** during active searches and **Folder is Empty** for empty directories.
+  - **Media Cleanup**: Displays **NO Media Files Found** when a selected media category has zero matching files.
+  - **Cleaning History**: Displays **NO Cleaning History** with automatic logging prompt when no cleaning records exist.
+
 ### Added
 - **Exact Reference Three-Screen Architecture**:
   - **Screen A (Home Dashboard)**:
@@ -40,25 +54,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Zero-heap-allocation per frame execution (`FloatArray` projection buffers) ensuring 60+ FPS on low-end 3 GB RAM devices (Unisoc T603).
 - **Signature Visual Identity & Color Palette**:
   - Pure Black (`#000000`), Dark Charcoal (`#171717`), Secondary Card (`#202020`), Primary White (`#FFFFFF`), Secondary Slate (`#999999`), Emerald Accent (`#00D6A0`), and Emerald Glow (`#00FFB2`).
-- **SD Maid 2 / SE-Style Accessibility AppCleaner Engine**:
-  - Automated cache wiper (`AppCleanerAccessibilityService`) simulating user navigation through Android system Settings to clear app caches automatically.
-  - `StorageStatsManager` integration checking `PACKAGE_USAGE_STATS` with direct intent to settings.
-
-### Changed
-- **Adaptive Layout**:
-  - Streamlined bottom navigation bar to 5 items with `maxLines = 1` and `softWrap = false`, eliminating label-wrapping bugs on 720 × 1650 screens.
-  - Updated all secondary screens (Storage Analyzer, Duplicate Finder, App Manager, Media Cleanup, Advanced Tools, History, Settings) to adopt the unified `#000000` / `#171717` / `#00D6A0` color scheme.
 
 ---
 
 ## [0.1.0-alpha] - 2026-11-20
 
 ### Added
-- **Home Dashboard**: Live storage metrics (`StatFs`, free, used, total space), category breakdown, and lifetime reclaimed space.
-- **Junk Cleaner**: Real filesystem scanner for caches, logs, obsolete APKs, thumbnail caches, and empty directories.
-- **Storage Analyzer**: Recursive directory exploration with breadcrumbs, bounded-depth folder sizing, top 10 largest files, and exportable reports.
-- **Duplicate Finder**: Staged exact matching algorithm (size grouping -> 32KB streaming SHA-256 calculation -> exact clustering).
-- **App Manager**: Inventory of installed apps with `StorageStatsManager` code/data/cache sizes, APK export, and uninstaller.
-- **Media Cleanup**: Large photo/video detection, screenshots filter, old downloads, and built-in safe image compressor.
-- **Advanced Tools**: Shizuku IPC binder pinging, custom exclusion rules, and custom scan rules in Room DB.
-- **Cleaning History**: Persistent SQLite/Room logging of every cleaning operation with timestamp, files count, bytes reclaimed, and status.
+- Initial release with complete storage management architecture, Duplicate Finder, Junk Cleaner, Storage Analyzer, App Manager, Media Cleanup, Room Database, and Shizuku support.

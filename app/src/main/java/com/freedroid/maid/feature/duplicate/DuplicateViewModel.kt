@@ -25,6 +25,7 @@ import java.io.File
 data class DuplicateUiState(
     val groups: List<DuplicateGroup> = emptyList(),
     val isScanning: Boolean = false,
+    val hasScanned: Boolean = false,
     val isCleaning: Boolean = false,
     val scanProgressText: String = "",
     val filesExaminedCount: Int = 0,
@@ -59,6 +60,7 @@ class DuplicateViewModel(application: Application) : AndroidViewModel(applicatio
         scanJob = viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
                 isScanning = true,
+                hasScanned = false,
                 groups = emptyList(),
                 cleaningResult = null,
                 scanProgressText = "Gathering files by size..."
@@ -156,8 +158,9 @@ class DuplicateViewModel(application: Application) : AndroidViewModel(applicatio
 
             _uiState.value = _uiState.value.copy(
                 isScanning = false,
+                hasScanned = true,
                 groups = duplicateGroups,
-                scanProgressText = "Finished. Found ${duplicateGroups.size} duplicate sets."
+                scanProgressText = if (duplicateGroups.isEmpty()) "Scan complete. No duplicate files found." else "Finished. Found ${duplicateGroups.size} duplicate sets."
             )
         }
     }

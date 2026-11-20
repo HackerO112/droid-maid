@@ -23,6 +23,7 @@ data class JunkUiState(
     val progress: ScanProgress = ScanProgress(),
     val items: List<JunkItem> = emptyList(),
     val isScanning: Boolean = false,
+    val hasScanned: Boolean = false,
     val isCleaning: Boolean = false,
     val cleaningResult: CleaningResult? = null,
     val selectedItemForPreview: JunkItem? = null
@@ -58,6 +59,7 @@ class JunkViewModel(application: Application) : AndroidViewModel(application) {
         scanJob = viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
                 isScanning = true,
+                hasScanned = false,
                 cleaningResult = null,
                 items = emptyList()
             )
@@ -74,7 +76,8 @@ class JunkViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.value = _uiState.value.copy(
                         progress = progress,
                         items = items,
-                        isScanning = progress.isScanning
+                        isScanning = progress.isScanning,
+                        hasScanned = !progress.isScanning
                     )
                 }
             }

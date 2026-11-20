@@ -15,6 +15,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 
+/**
+ * SD Maid 2 / SE Style Accessibility AppCleaner Engine.
+ *
+ * Automates clearing application caches across system screens on the user's behalf.
+ *
+ * CRITICAL SAFETY INVARIANT:
+ * This service MUST ONLY clear temporary caches. It is STRICTLY FORBIDDEN from ever
+ * clicking "Clear data", "Clear storage", "Delete app data", or confirming any data
+ * deletion dialog. Multi-layered positive and negative filters guarantee user data,
+ * accounts, and application databases are never touched.
+ */
 class AppCleanerAccessibilityService : AccessibilityService() {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -45,18 +56,26 @@ class AppCleanerAccessibilityService : AccessibilityService() {
         if (isProcessingStep) return
 
         try {
-            // Case 1: On Storage screen, looking for "Clear Cache" button
-            val clearCacheNode = findClearCacheButton(rootNode)
+            // STEP 0: Safety Guard — Immediately abort and dismiss any data deletion dialog
+            if (dismissDangerousDataDeletionDialog(rootNode)) {
+                return
+            }
+
+            // STEP 1: On Storage screen, looking for verified SAFE "Clear Cache" button
+            val clearCacheNode = findSafeClearCacheButton(rootNode)
             if (clearCacheNode != null && clearCacheNode.isEnabled && lastClearedCachePkg != currentPkg) {
                 isProcessingStep = true
                 lastClearedCachePkg = currentPkg
                 clearCacheNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
 
                 handler.postDelayed({
-                    // Check if confirmation dialog appeared
                     rootInActiveWindow?.let { activeRoot ->
-                        val confirmNode = findDialogConfirmButton(activeRoot)
-                        confirmNode?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                        // Extra safety check: if a data deletion prompt somehow popped up, cancel it!
+                        if (!dismissDangerousDataDeletionDialog(activeRoot)) {
+                            // Check for OEM-specific "Clear cache? OK" confirmation (e.g. Xiaomi / HyperOS)
+                            val safeConfirmNode = findSafeCacheConfirmButton(activeRoot)
+                            safeConfirmNode?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                        }
                     }
 
                     // Move to next app in queue
@@ -64,11 +83,11 @@ class AppCleanerAccessibilityService : AccessibilityService() {
                     _queue.removeFirstOrNull()
                     isProcessingStep = false
                     proceedNextApp()
-                }, 400)
+                }, 350)
                 return
             }
 
-            // Case 2: On App Info screen, looking for "Storage" row/entry
+            // STEP 2: On App Info screen, looking for "Storage" row/entry
             if (lastClickedStoragePkg != currentPkg) {
                 val storageNode = findStorageEntry(rootNode)
                 if (storageNode != null && storageNode.isEnabled) {
@@ -84,28 +103,84 @@ class AppCleanerAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun findClearCacheButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        val keywords = listOf(
+    /**
+     * Checks if a node or its text represents a destructive data/storage operation.
+     * ANY node that matches this is strictly forbidden from being clicked.
+     */
+    private fun isDestructiveDataOrStorage(node: AccessibilityNodeInfo): Boolean {
+        val text = (node.text?.toString() ?: "").lowercase(Locale.ROOT)
+        val desc = (node.contentDescription?.toString() ?: "").lowercase(Locale.ROOT)
+        val resId = (node.viewIdResourceName ?: "").lowercase(Locale.ROOT)
+
+        val destructivePhrases = listOf(
+            "clear storage", "clear data", "clear all data", "delete data", "delete app data",
+            "manage space", "manage storage",
+            "speicherinhalt löschen", "speicher löschen", "daten löschen", "alle daten löschen",
+            "effacer le stockage", "effacer les données", "supprimer les données",
+            "borrar almacenamiento", "borrar datos", "eliminar datos",
+            "limpar armazenamento", "limpar dados", "apagar dados",
+            "cancella spazio", "cancella dati", "elimina dati",
+            "wissen van opslag", "gegevens wissen",
+            "очистить хранилище", "стереть данные", "удалить данные", "очистить все"
+        )
+
+        if (destructivePhrases.any { text.contains(it) || desc.contains(it) || resId.contains(it) }) {
+            return true
+        }
+
+        // Catch nodes containing "storage" or "data" but NOT containing "cache"
+        val mentionsStorageOrData = text.contains("storage") || text.contains("data") || text.contains("daten") ||
+                desc.contains("storage") || desc.contains("data") || desc.contains("daten") ||
+                resId.contains("storage") || resId.contains("data")
+
+        val mentionsCache = text.contains("cache") || desc.contains("cache") || resId.contains("cache") ||
+                text.contains("кэш") || desc.contains("кэш")
+
+        return mentionsStorageOrData && !mentionsCache
+    }
+
+    /**
+     * Locates a verified, non-destructive "Clear Cache" button.
+     */
+    private fun findSafeClearCacheButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        val cachePhrases = listOf(
             "clear cache", "cache leeren", "effacer le cache", "limpiar caché",
             "limpar cache", "svuota cache", "wissen", "ochistity", "очистить кэш"
         )
 
-        // 1. Search by exact or partial text
-        for (kw in keywords) {
-            val nodes = root.findAccessibilityNodeInfosByText(kw)
+        // 1. Search by exact or partial localized cache phrases
+        for (phrase in cachePhrases) {
+            val nodes = root.findAccessibilityNodeInfosByText(phrase)
             for (node in nodes) {
+                if (isDestructiveDataOrStorage(node)) continue
+                node.parent?.let { if (isDestructiveDataOrStorage(it)) return@let }
+
+                val text = (node.text?.toString() ?: "").lowercase(Locale.ROOT)
+                val desc = (node.contentDescription?.toString() ?: "").lowercase(Locale.ROOT)
+                val resId = (node.viewIdResourceName ?: "").lowercase(Locale.ROOT)
+
+                // Must explicitly mention cache
+                val hasCache = text.contains("cache") || desc.contains("cache") || resId.contains("cache") ||
+                        text.contains("кэш") || desc.contains("кэш")
+                if (!hasCache) continue
+
                 if (node.isClickable) return node
                 node.parent?.let { if (it.isClickable) return it }
             }
         }
 
-        // 2. Search by view ID contains "clear_cache" or "button1"
+        // 2. Search by explicit view ID containing "clear_cache" (NEVER match generic button IDs)
         return findNodeByViewIdPredicate(root) { id ->
-            id.contains("clear_cache", ignoreCase = true) ||
-                    id.contains("button3", ignoreCase = true)
+            val lowerId = id.lowercase(Locale.ROOT)
+            lowerId.contains("clear_cache") || lowerId.contains("btn_clear_cache") || lowerId.contains("button_clear_cache")
+        }?.let { node ->
+            if (!isDestructiveDataOrStorage(node)) node else null
         }
     }
 
+    /**
+     * Locates the "Storage & cache" or "Storage" entry row on the App Info screen.
+     */
     private fun findStorageEntry(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         val keywords = listOf(
             "storage & cache", "storage", "speicher", "stockage", "almacenamiento",
@@ -114,22 +189,86 @@ class AppCleanerAccessibilityService : AccessibilityService() {
         for (kw in keywords) {
             val nodes = root.findAccessibilityNodeInfosByText(kw)
             for (node in nodes) {
+                // Ignore any destructive button on app info
+                if (isDestructiveDataOrStorage(node)) continue
+
                 if (node.isClickable) return node
-                node.parent?.let { if (it.isClickable) return it }
-                node.parent?.parent?.let { if (it.isClickable) return it }
+                node.parent?.let { if (it.isClickable && !isDestructiveDataOrStorage(it)) return it }
+                node.parent?.parent?.let { if (it.isClickable && !isDestructiveDataOrStorage(it)) return it }
             }
         }
         return findNodeByViewIdPredicate(root) { id ->
-            id.contains("storage", ignoreCase = true)
+            val lowerId = id.lowercase(Locale.ROOT)
+            lowerId.contains("storage") && !lowerId.contains("clear") && !lowerId.contains("delete")
         }
     }
 
-    private fun findDialogConfirmButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        val confirmKeywords = listOf("ok", "clear", "yes", "confirm", "löschen", "oui", "sí")
-        for (kw in confirmKeywords) {
+    /**
+     * Emergency Interceptor: If ANY dialog pops up asking to delete application data,
+     * immediately dismiss or cancel it to guarantee user data is never lost.
+     */
+    private fun dismissDangerousDataDeletionDialog(root: AccessibilityNodeInfo): Boolean {
+        val dangerKeywords = listOf(
+            "delete app data", "all this app's data", "will be deleted permanently",
+            "app data", "permanently", "clear all data", "accounts, files, settings",
+            "daten löschen", "supprimer les données", "borrar datos", "apagar dados",
+            "все данные этого приложения"
+        )
+
+        var hasDangerPrompt = false
+        for (danger in dangerKeywords) {
+            val matches = root.findAccessibilityNodeInfosByText(danger)
+            if (matches.isNotEmpty()) {
+                hasDangerPrompt = true
+                break
+            }
+        }
+
+        if (hasDangerPrompt) {
+            // Find and tap Cancel immediately
+            val cancelKeywords = listOf("cancel", "abbrechen", "annuler", "cancelar", "annulla", "отмена")
+            for (cancel in cancelKeywords) {
+                val cancelNodes = root.findAccessibilityNodeInfosByText(cancel)
+                for (node in cancelNodes) {
+                    if (node.isClickable) {
+                        node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                        return true
+                    }
+                    node.parent?.let {
+                        if (it.isClickable) {
+                            it.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                            return true
+                        }
+                    }
+                }
+            }
+            // Fallback: press Back key to dismiss dialog safely
+            performGlobalAction(GLOBAL_ACTION_BACK)
+            return true
+        }
+
+        return false
+    }
+
+    /**
+     * Only on OEMs where a confirmation specifically asks "Clear cache? OK/Cancel"
+     * (and NOT "Clear all data?").
+     */
+    private fun findSafeCacheConfirmButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        val cacheNodes = root.findAccessibilityNodeInfosByText("cache")
+        val rusNodes = root.findAccessibilityNodeInfosByText("кэш")
+        if (cacheNodes.isEmpty() && rusNodes.isEmpty()) return null
+
+        // Make sure no destructive phrase exists anywhere in the dialog
+        if (dismissDangerousDataDeletionDialog(root)) return null
+
+        val okKeywords = listOf("ok", "clear", "bestätigen", "oui", "sí")
+        for (kw in okKeywords) {
             val nodes = root.findAccessibilityNodeInfosByText(kw)
             for (node in nodes) {
-                if (node.isClickable) return node
+                if (node.isClickable && !isDestructiveDataOrStorage(node)) {
+                    return node
+                }
             }
         }
         return null
