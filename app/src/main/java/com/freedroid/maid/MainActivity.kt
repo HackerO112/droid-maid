@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -29,16 +29,21 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.freedroid.maid.core.theme.CyanNeon
 import com.freedroid.maid.core.theme.DroidMaidTheme
-import com.freedroid.maid.core.theme.Slate400
-import com.freedroid.maid.core.theme.Slate850
-import com.freedroid.maid.core.theme.Slate950
+import com.freedroid.maid.core.theme.ObsidianBorder
+import com.freedroid.maid.core.theme.ObsidianSurface
 import com.freedroid.maid.core.theme.TealAccent
+import com.freedroid.maid.core.theme.TextMuted
+import com.freedroid.maid.core.theme.TextPrimary
 import com.freedroid.maid.feature.analyzer.StorageAnalyzerScreen
 import com.freedroid.maid.feature.analyzer.StorageAnalyzerViewModel
 import com.freedroid.maid.feature.apps.AppManagerScreen
@@ -115,6 +120,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         homeViewModel.refreshStats()
         toolsViewModel.refreshStatus()
+        appManagerViewModel.loadInstalledApps()
     }
 }
 
@@ -134,13 +140,13 @@ fun MainAppScaffold(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
+    // Exactly 5 cleanly spaced bottom destinations that never wrap text on 720px screens
     val bottomNavItems = listOf(
         Screen.Home,
         Screen.Cleaner,
         Screen.Storage,
         Screen.Apps,
-        Screen.Tools,
-        Screen.Settings
+        Screen.Tools
     )
 
     Scaffold(
@@ -149,12 +155,15 @@ fun MainAppScaffold(
         bottomBar = {
             if (bottomNavItems.any { it.route == currentRoute }) {
                 NavigationBar(
-                    containerColor = Slate850,
-                    contentColor = TealAccent
+                    modifier = Modifier.border(0.5.dp, ObsidianBorder),
+                    containerColor = ObsidianSurface,
+                    contentColor = CyanNeon,
+                    tonalElevation = 8.dp
                 ) {
                     bottomNavItems.forEach { screen ->
                         NavigationBarItem(
                             selected = currentRoute == screen.route,
+                            alwaysShowLabel = true,
                             onClick = {
                                 navController.navigate(screen.route) {
                                     popUpTo(navController.graph.findStartDestination().id) {
@@ -166,16 +175,27 @@ fun MainAppScaffold(
                             },
                             icon = {
                                 screen.icon?.let {
-                                    Icon(imageVector = it, contentDescription = screen.title)
+                                    Icon(
+                                        imageVector = it,
+                                        contentDescription = screen.title
+                                    )
                                 }
                             },
-                            label = { Text(screen.title) },
+                            label = {
+                                Text(
+                                    text = screen.title,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (currentRoute == screen.route) FontWeight.Bold else FontWeight.Medium
+                                )
+                            },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Slate950,
-                                selectedTextColor = TealAccent,
-                                indicatorColor = TealAccent,
-                                unselectedIconColor = Slate400,
-                                unselectedTextColor = Slate400
+                                selectedIconColor = CyanNeon,
+                                selectedTextColor = CyanNeon,
+                                indicatorColor = CyanNeon.copy(alpha = 0.15f),
+                                unselectedIconColor = TextMuted,
+                                unselectedTextColor = TextMuted
                             )
                         )
                     }
@@ -199,7 +219,8 @@ fun MainAppScaffold(
                     onNavigateToApps = { navController.navigate(Screen.Apps.route) },
                     onNavigateToMedia = { navController.navigate(Screen.Media.route) },
                     onNavigateToTools = { navController.navigate(Screen.Tools.route) },
-                    onNavigateToHistory = { navController.navigate(Screen.History.route) }
+                    onNavigateToHistory = { navController.navigate(Screen.History.route) },
+                    onNavigateToSettings = { navController.navigate(Screen.Settings.route) }
                 )
             }
 
@@ -241,7 +262,9 @@ fun MainAppScaffold(
             composable(Screen.Tools.route) {
                 AdvancedToolsScreen(
                     viewModel = toolsViewModel,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
+                    onNavigateToHistory = { navController.navigate(Screen.History.route) }
                 )
             }
 

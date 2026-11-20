@@ -2,6 +2,7 @@ package com.freedroid.maid.feature.junk
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,6 +74,7 @@ import com.freedroid.maid.core.storage.StorageUtils
 import com.freedroid.maid.core.theme.CoralError
 import com.freedroid.maid.core.theme.CyanAccent
 import com.freedroid.maid.core.theme.GreenSuccess
+import com.freedroid.maid.core.theme.ObsidianBorder
 import com.freedroid.maid.core.theme.Slate400
 import com.freedroid.maid.core.theme.Slate700
 import com.freedroid.maid.core.theme.Slate800
@@ -286,7 +288,8 @@ fun ScanningProgressCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(16.dp)
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
         colors = CardDefaults.cardColors(containerColor = Slate850),
         shape = RoundedCornerShape(20.dp)
     ) {
@@ -422,7 +425,9 @@ fun CategoryHeaderCard(
     onToggleExpand: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Slate850)
     ) {
@@ -474,7 +479,9 @@ fun JunkItemRow(
     onInfo: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(0.5.dp, ObsidianBorder, RoundedCornerShape(12.dp)),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = Slate800)
     ) {
@@ -548,7 +555,8 @@ fun SurfaceBottomBar(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(16.dp)
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Slate850)
     ) {

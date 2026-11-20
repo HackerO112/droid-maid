@@ -3,4 +3,6 @@
     <string name="app_tagline">Clean, Open, Autonomous Android Maintenance</string>
     <string name="notification_channel_name">Droid Maid Scans</string>
     <string name="notification_channel_desc">Notifications for scheduled maintenance and scan results</string>
+    <string name="accessibility_service_description">Droid Maid Automated AppCleaner. Enables autonomous cache clearing by interacting with system storage screens on your behalf, without requiring root.</string>
+    <string name="accessibility_service_label">Droid Maid AppCleaner Automation</string>
 </resources>

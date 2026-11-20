@@ -9,6 +9,7 @@ import com.freedroid.maid.core.model.StorageStats
 import com.freedroid.maid.core.storage.SafManager
 import com.freedroid.maid.core.storage.ShizukuManager
 import com.freedroid.maid.core.storage.StorageUtils
+import com.freedroid.maid.service.AppCleanerAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,6 +23,7 @@ data class HomeUiState(
     val storageStats: StorageStats = StorageStats(),
     val hasAllFilesAccess: Boolean = false,
     val hasUsageStatsAccess: Boolean = false,
+    val isAccessibilityEnabled: Boolean = false,
     val isShizukuRunning: Boolean = false,
     val isRefreshing: Boolean = false
 )
@@ -53,12 +55,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             }
             val hasStorage = SafManager.hasAllFilesAccess()
             val hasUsage = SafManager.hasUsageStatsPermission(getApplication())
+            val accessibilityEnabled = AppCleanerAccessibilityService.isAccessibilityServiceEnabled(getApplication())
             val shizuku = ShizukuManager.isRunning()
 
             _uiState.value = HomeUiState(
                 storageStats = stats,
                 hasAllFilesAccess = hasStorage,
                 hasUsageStatsAccess = hasUsage,
+                isAccessibilityEnabled = accessibilityEnabled,
                 isShizukuRunning = shizuku,
                 isRefreshing = false
             )

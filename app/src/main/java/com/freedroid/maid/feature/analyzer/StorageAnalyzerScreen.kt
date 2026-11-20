@@ -3,6 +3,7 @@ package com.freedroid.maid.feature.analyzer
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +72,7 @@ import com.freedroid.maid.core.model.FileCategory
 import com.freedroid.maid.core.model.StorageItem
 import com.freedroid.maid.core.storage.StorageUtils
 import com.freedroid.maid.core.theme.CyanAccent
+import com.freedroid.maid.core.theme.ObsidianBorder
 import com.freedroid.maid.core.theme.Slate400
 import com.freedroid.maid.core.theme.Slate700
 import com.freedroid.maid.core.theme.Slate800
@@ -386,6 +388,7 @@ fun StorageItemRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
+            .border(0.5.dp, ObsidianBorder, RoundedCornerShape(12.dp))
             .clickable { onClick() },
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = Slate850)

@@ -2,6 +2,8 @@ package com.freedroid.maid.feature.tools
 
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,16 +22,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Rule
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -68,20 +73,27 @@ import androidx.compose.ui.unit.sp
 import com.freedroid.maid.core.database.CustomRuleEntity
 import com.freedroid.maid.core.database.ExclusionEntity
 import com.freedroid.maid.core.storage.SafManager
-import com.freedroid.maid.core.theme.CoralError
-import com.freedroid.maid.core.theme.CyanAccent
-import com.freedroid.maid.core.theme.GreenSuccess
-import com.freedroid.maid.core.theme.Slate400
-import com.freedroid.maid.core.theme.Slate700
-import com.freedroid.maid.core.theme.Slate800
-import com.freedroid.maid.core.theme.Slate850
+import com.freedroid.maid.core.theme.AmberGlow
+import com.freedroid.maid.core.theme.BlueElectric
+import com.freedroid.maid.core.theme.CoralGlow
+import com.freedroid.maid.core.theme.CyanNeon
+import com.freedroid.maid.core.theme.MintNeon
+import com.freedroid.maid.core.theme.ObsidianBorder
+import com.freedroid.maid.core.theme.ObsidianCard
+import com.freedroid.maid.core.theme.ObsidianSurface
 import com.freedroid.maid.core.theme.TealAccent
+import com.freedroid.maid.core.theme.TextMuted
+import com.freedroid.maid.core.theme.TextPrimary
+import com.freedroid.maid.core.theme.TextSecondary
+import com.freedroid.maid.service.AppCleanerAccessibilityService
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdvancedToolsScreen(
     viewModel: AdvancedToolsViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToSettings: () -> Unit = {},
+    onNavigateToHistory: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val exclusions by viewModel.exclusions.collectAsState()
@@ -94,21 +106,36 @@ fun AdvancedToolsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Advanced Tools", fontWeight = FontWeight.Bold) },
+                title = { Text("Advanced Tools & System", fontWeight = FontWeight.ExtraBold, color = TextPrimary) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = "Back",
+                            tint = TextPrimary
                         )
                     }
                 },
                 actions = {
+                    IconButton(onClick = onNavigateToHistory) {
+                        Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = "History",
+                            tint = CyanNeon
+                        )
+                    }
+                    IconButton(onClick = onNavigateToSettings) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings",
+                            tint = TextSecondary
+                        )
+                    }
                     IconButton(onClick = { viewModel.refreshStatus() }) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Refresh",
-                            tint = TealAccent
+                            tint = CyanNeon
                         )
                     }
                 },
@@ -125,14 +152,16 @@ fun AdvancedToolsScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp)
+            contentPadding = PaddingValues(top = 10.dp, bottom = 80.dp)
         ) {
             // Shizuku Integration Card
             item {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Slate850)
+                    colors = CardDefaults.cardColors(containerColor = ObsidianCard)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -145,13 +174,13 @@ fun AdvancedToolsScreen(
                                     modifier = Modifier
                                         .size(40.dp)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(Color(0xFF3A86FF).copy(alpha = 0.15f)),
+                                        .background(BlueElectric.copy(alpha = 0.15f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Shield,
                                         contentDescription = null,
-                                        tint = Color(0xFF3A86FF),
+                                        tint = BlueElectric,
                                         modifier = Modifier.size(22.dp)
                                     )
                                 }
@@ -160,12 +189,13 @@ fun AdvancedToolsScreen(
                                     Text(
                                         text = "Shizuku Integration",
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextPrimary
                                     )
                                     Text(
-                                        text = if (uiState.isShizukuRunning) "Service running (v${uiState.shizukuVersion})" else "Service not detected",
+                                        text = if (uiState.isShizukuRunning) "Binder Running (v${uiState.shizukuVersion})" else "Service not running",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (uiState.isShizukuRunning) GreenSuccess else Slate400
+                                        color = if (uiState.isShizukuRunning) TealAccent else TextMuted
                                     )
                                 }
                             }
@@ -173,10 +203,10 @@ fun AdvancedToolsScreen(
                             if (uiState.isShizukuRunning && !uiState.hasShizukuPermission) {
                                 Button(
                                     onClick = { viewModel.requestShizukuPermission() },
-                                    colors = ButtonDefaults.buttonColors(containerColor = TealAccent),
+                                    colors = ButtonDefaults.buttonColors(containerColor = CyanNeon),
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
-                                    Text("Authorize", color = MaterialTheme.colorScheme.background, fontSize = 12.sp)
+                                    Text("Authorize", color = ObsidianSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -184,9 +214,86 @@ fun AdvancedToolsScreen(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Text(
-                            text = "Shizuku enables optional privileged actions such as reading package sizes without root. It is 100% optional; standard cleaning functions fully without it.",
+                            text = "Shizuku enables optional elevated operations. Standard cleaning and cache detection work fully without Shizuku.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Slate400
+                            color = TextMuted,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+
+            // Accessibility AppCleaner Card
+            item {
+                val isA11y = AppCleanerAccessibilityService.isAccessibilityServiceEnabled(context)
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = ObsidianCard)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(TealAccent.copy(alpha = 0.15f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.AccessibilityNew,
+                                        contentDescription = null,
+                                        tint = TealAccent,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = "Accessibility Service",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextPrimary
+                                    )
+                                    Text(
+                                        text = if (isA11y) "Active (SD Maid 2 Engine)" else "Disabled in System Settings",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isA11y) TealAccent else AmberGlow
+                                    )
+                                }
+                            }
+
+                            Button(
+                                onClick = { AppCleanerAccessibilityService.openAccessibilitySettings(context) },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isA11y) ObsidianSurface else CyanNeon
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                border = if (isA11y) androidx.compose.foundation.BorderStroke(1.dp, TealAccent) else null
+                            ) {
+                                Text(
+                                    text = if (isA11y) "Configure" else "Enable",
+                                    color = if (isA11y) TealAccent else ObsidianSurface,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text(
+                            text = "Automates opening per-app storage screens and clicking 'Clear Cache' sequentially on your device.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextMuted,
+                            fontSize = 12.sp
                         )
                     }
                 }
@@ -195,15 +302,18 @@ fun AdvancedToolsScreen(
             // Permissions Matrix
             item {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Slate850)
+                    colors = CardDefaults.cardColors(containerColor = ObsidianCard)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "System Authorization Matrix",
+                            text = "Platform Authorizations",
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
                         )
                         Spacer(modifier = Modifier.height(12.dp))
 
@@ -216,7 +326,7 @@ fun AdvancedToolsScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         PermissionStatusRow(
-                            label = "Usage Stats (App Data & Cache)",
+                            label = "Usage Access (Per-App Cache Sizes)",
                             isGranted = uiState.hasUsageStatsAccess,
                             onGrant = { context.startActivity(SafManager.getUsageStatsIntent()) }
                         )
@@ -235,9 +345,11 @@ fun AdvancedToolsScreen(
             // Scheduled Background Scans
             item {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Slate850)
+                    colors = CardDefaults.cardColors(containerColor = ObsidianCard)
                 ) {
                     Row(
                         modifier = Modifier
@@ -251,21 +363,23 @@ fun AdvancedToolsScreen(
                                 Icon(
                                     imageVector = Icons.Default.Schedule,
                                     contentDescription = null,
-                                    tint = CyanAccent,
+                                    tint = CyanNeon,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "Scheduled Scans",
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
                                 )
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Weekly background check via WorkManager. Alerts when junk exceeds 10 MB.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Slate400
+                                color = TextMuted,
+                                fontSize = 12.sp
                             )
                         }
 
@@ -273,8 +387,8 @@ fun AdvancedToolsScreen(
                             checked = uiState.isScheduledScanEnabled,
                             onCheckedChange = { viewModel.toggleScheduledScan(it) },
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = MaterialTheme.colorScheme.background,
-                                checkedTrackColor = TealAccent
+                                checkedThumbColor = ObsidianSurface,
+                                checkedTrackColor = CyanNeon
                             )
                         )
                     }
@@ -291,12 +405,13 @@ fun AdvancedToolsScreen(
                     Text(
                         text = "Folder Exclusions (${exclusions.size})",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
                     )
                     TextButton(onClick = { showAddExclusionDialog = true }) {
                         Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Add Exclusion", color = TealAccent)
+                        Text("Add Exclusion", color = CyanNeon)
                     }
                 }
             }
@@ -306,7 +421,7 @@ fun AdvancedToolsScreen(
                     Text(
                         text = "No exclusion paths configured. Folders added here will never be scanned or touched.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Slate400
+                        color = TextMuted
                     )
                 }
             } else {
@@ -328,12 +443,13 @@ fun AdvancedToolsScreen(
                     Text(
                         text = "Custom Cleaning Rules (${customRules.size})",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
                     )
                     TextButton(onClick = { showAddRuleDialog = true }) {
                         Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Add Rule", color = TealAccent)
+                        Text("Add Rule", color = CyanNeon)
                     }
                 }
             }
@@ -341,9 +457,9 @@ fun AdvancedToolsScreen(
             if (customRules.isEmpty()) {
                 item {
                     Text(
-                        text = "No custom rules. Add custom folder / extension scan criteria for specific cleaning tasks.",
+                        text = "No custom rules. Add custom folder / extension criteria for specialized cleaning.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Slate400
+                        color = TextMuted
                     )
                 }
             } else {
@@ -358,30 +474,33 @@ fun AdvancedToolsScreen(
             // Hardware & Environment
             item {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Slate850)
+                    colors = CardDefaults.cardColors(containerColor = ObsidianCard)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Default.Devices,
                                 contentDescription = null,
-                                tint = TealAccent,
+                                tint = CyanNeon,
                                 modifier = Modifier.size(22.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Target Device Architecture",
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
                             )
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Model: ${Build.MANUFACTURER} ${Build.MODEL}\nTarget: Xiaomi Redmi A3x (Unisoc T603)\nAndroid Version: 16 (API 36)\nDisplay: 720 × 1650 compact layout\nRAM: 3 GB Low-Memory Optimizations Enabled\nConcurrency: Bounded IO Dispatcher with streaming SHA-256",
+                            text = "Model: ${Build.MANUFACTURER} ${Build.MODEL}\nTarget: Xiaomi Redmi A3x (Unisoc T603)\nAndroid Version: 16 (API 36)\nDisplay: 720 × 1650 compact layout\nRAM Optimization: Bounded-memory coroutines active",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Slate400
+                            color = TextMuted
                         )
                     }
                 }
@@ -425,9 +544,9 @@ fun AdvancedToolsScreen(
                             showAddExclusionDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = TealAccent)
+                    colors = ButtonDefaults.buttonColors(containerColor = CyanNeon)
                 ) {
-                    Text("Add", color = MaterialTheme.colorScheme.background)
+                    Text("Add", color = ObsidianSurface, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -490,9 +609,9 @@ fun AdvancedToolsScreen(
                             showAddRuleDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = TealAccent)
+                    colors = ButtonDefaults.buttonColors(containerColor = CyanNeon)
                 ) {
-                    Text("Save Rule", color = MaterialTheme.colorScheme.background)
+                    Text("Save Rule", color = ObsidianSurface, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -524,15 +643,15 @@ fun PermissionStatusRow(
                     .size(24.dp)
                     .clip(CircleShape)
                     .background(
-                        if (isGranted) GreenSuccess.copy(alpha = 0.2f)
-                        else CoralError.copy(alpha = 0.2f)
+                        if (isGranted) TealAccent.copy(alpha = 0.2f)
+                        else CoralGlow.copy(alpha = 0.2f)
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = if (isGranted) Icons.Default.Check else Icons.Default.Close,
                     contentDescription = null,
-                    tint = if (isGranted) GreenSuccess else CoralError,
+                    tint = if (isGranted) TealAccent else CoralGlow,
                     modifier = Modifier.size(14.dp)
                 )
             }
@@ -540,13 +659,13 @@ fun PermissionStatusRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface
+                color = TextPrimary
             )
         }
 
         if (!isGranted) {
             TextButton(onClick = onGrant) {
-                Text("Grant", color = CyanAccent, fontSize = 12.sp)
+                Text("Grant", color = CyanNeon, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -558,9 +677,11 @@ fun ExclusionRow(
     onDelete: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(12.dp)),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Slate850)
+        colors = CardDefaults.cardColors(containerColor = ObsidianCard)
     ) {
         Row(
             modifier = Modifier
@@ -573,13 +694,14 @@ fun ExclusionRow(
                 Text(
                     text = exclusion.pathOrPattern,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary
                 )
                 if (exclusion.description.isNotBlank()) {
                     Text(
                         text = exclusion.description,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Slate400
+                        color = TextMuted
                     )
                 }
             }
@@ -587,7 +709,7 @@ fun ExclusionRow(
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = "Remove",
-                    tint = CoralError,
+                    tint = CoralGlow,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -601,9 +723,11 @@ fun CustomRuleRow(
     onDelete: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(12.dp)),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Slate850)
+        colors = CardDefaults.cardColors(containerColor = ObsidianCard)
     ) {
         Row(
             modifier = Modifier
@@ -616,19 +740,20 @@ fun CustomRuleRow(
                 Text(
                     text = rule.name,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary
                 )
                 Text(
                     text = "${rule.targetDirectory} · *${if (rule.fileExtension.isBlank()) ".*" else ".${rule.fileExtension}"} · >${rule.minAgeDays}d",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Slate400
+                    color = TextMuted
                 )
             }
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = "Remove",
-                    tint = CoralError,
+                    tint = CoralGlow,
                     modifier = Modifier.size(18.dp)
                 )
             }

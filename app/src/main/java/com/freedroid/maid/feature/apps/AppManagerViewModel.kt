@@ -14,6 +14,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.freedroid.maid.core.model.AppInfoItem
 import com.freedroid.maid.core.storage.SafManager
+import com.freedroid.maid.service.AppCleanerAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,18 +33,36 @@ enum class AppFilter {
 
 enum class AppSort {
     SIZE_DESC,
+    CACHE_DESC,
     NAME_ASC,
     INSTALL_DATE_DESC
 }
 
+data class AppCacheEntry(
+    val packageName: String,
+    val appName: String,
+    val cacheSize: Long,
+    val icon: android.graphics.drawable.Drawable?,
+    val isSelected: Boolean = true
+)
+
 data class AppManagerUiState(
     val apps: List<AppInfoItem> = emptyList(),
+    val cacheCandidates: List<AppCacheEntry> = emptyList(),
+    val totalCacheBytes: Long = 0L,
     val isLoading: Boolean = false,
     val searchQuery: String = "",
     val filter: AppFilter = AppFilter.USER,
     val sort: AppSort = AppSort.SIZE_DESC,
-    val hasUsageStatsAccess: Boolean = false
-)
+    val hasUsageStatsAccess: Boolean = false,
+    val isAccessibilityEnabled: Boolean = false,
+    val isAutomationRunning: Boolean = false,
+    val currentAutomatingPkg: String? = null,
+    val automationProgress: Pair<Int, Int> = Pair(0, 0)
+) {
+    val selectedCacheBytes: Long
+        get() = cacheCandidates.filter { it.isSelected }.sumOf { it.cacheSize }
+}
 
 class AppManagerViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -55,6 +74,30 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
 
     init {
         loadInstalledApps()
+        observeAccessibilityState()
+    }
+
+    private fun observeAccessibilityState() {
+        viewModelScope.launch {
+            AppCleanerAccessibilityService.isAutomationActive.collect { active ->
+                _uiState.value = _uiState.value.copy(isAutomationRunning = active)
+                if (!active) {
+                    // Reload apps once automation completes to show updated cache numbers
+                    loadInstalledApps()
+                }
+            }
+        }
+        viewModelScope.launch {
+            AppCleanerAccessibilityService.currentCleaningPackage.collect { pkg ->
+                _uiState.value = _uiState.value.copy(currentAutomatingPkg = pkg)
+            }
+        }
+        viewModelScope.launch {
+            AppCleanerAccessibilityService.cleanedCount.collect { done ->
+                val total = AppCleanerAccessibilityService.totalQueueCount.value
+                _uiState.value = _uiState.value.copy(automationProgress = Pair(done, total))
+            }
+        }
     }
 
     fun loadInstalledApps() {
@@ -64,6 +107,7 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
 
             val context = getApplication<Application>()
             val hasUsage = SafManager.hasUsageStatsPermission(context)
+            val accessibilityEnabled = AppCleanerAccessibilityService.isAccessibilityServiceEnabled(context)
 
             val list = withContext(Dispatchers.IO) {
                 val pm = context.packageManager
@@ -106,7 +150,6 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
                         }
 
                         val total = apkSize + dataSize + cacheSize
-
                         val verName = pkgInfo.versionName ?: "1.0"
                         val verCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                             pkgInfo.longVersionCode
@@ -137,12 +180,53 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
             }
 
             _rawApps = list
+
+            val cacheEntries = list
+                .filter { !it.isSystemApp && it.cacheSize > 0 }
+                .sortedByDescending { it.cacheSize }
+                .map {
+                    AppCacheEntry(
+                        packageName = it.packageName,
+                        appName = it.appName,
+                        cacheSize = it.cacheSize,
+                        icon = it.icon,
+                        isSelected = true
+                    )
+                }
+
+            val totalCache = cacheEntries.sumOf { it.cacheSize }
+
             _uiState.value = _uiState.value.copy(
                 apps = sortAndFilterApps(list, _uiState.value.filter, _uiState.value.sort, _uiState.value.searchQuery),
+                cacheCandidates = cacheEntries,
+                totalCacheBytes = totalCache,
                 isLoading = false,
-                hasUsageStatsAccess = hasUsage
+                hasUsageStatsAccess = hasUsage,
+                isAccessibilityEnabled = accessibilityEnabled
             )
         }
+    }
+
+    fun toggleCacheItem(packageName: String) {
+        val updated = _uiState.value.cacheCandidates.map {
+            if (it.packageName == packageName) it.copy(isSelected = !it.isSelected) else it
+        }
+        _uiState.value = _uiState.value.copy(cacheCandidates = updated)
+    }
+
+    fun selectAllCacheItems(select: Boolean) {
+        val updated = _uiState.value.cacheCandidates.map { it.copy(isSelected = select) }
+        _uiState.value = _uiState.value.copy(cacheCandidates = updated)
+    }
+
+    fun startAutomatedCacheCleaning() {
+        val toClean = _uiState.value.cacheCandidates.filter { it.isSelected }.map { it.packageName }
+        if (toClean.isEmpty()) return
+        AppCleanerAccessibilityService.startCleaningQueue(getApplication(), toClean)
+    }
+
+    fun stopAutomatedCacheCleaning() {
+        AppCleanerAccessibilityService.stopAutomation()
     }
 
     fun setFilter(filter: AppFilter) {
@@ -193,6 +277,7 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
 
         return when (sort) {
             AppSort.SIZE_DESC -> res.sortedByDescending { it.totalSize }
+            AppSort.CACHE_DESC -> res.sortedByDescending { it.cacheSize }
             AppSort.NAME_ASC -> res.sortedBy { it.appName.lowercase(Locale.ROOT) }
             AppSort.INSTALL_DATE_DESC -> res.sortedByDescending { it.firstInstallTime }
         }

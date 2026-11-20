@@ -14,48 +14,48 @@ import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
     primary = TealAccent,
-    onPrimary = Slate950,
-    primaryContainer = Slate800,
-    onPrimaryContainer = TealAccent,
-    secondary = CyanAccent,
-    onSecondary = Slate950,
-    secondaryContainer = Slate800,
-    onSecondaryContainer = CyanAccent,
-    tertiary = MintAccent,
-    onTertiary = Slate950,
-    background = Slate950,
-    onBackground = Slate100,
-    surface = Slate850,
-    onSurface = Slate100,
-    surfaceVariant = Slate800,
-    onSurfaceVariant = Slate300,
-    outline = Slate700,
-    outlineVariant = Slate800,
-    error = CoralError,
+    onPrimary = ObsidianVoid,
+    primaryContainer = ObsidianCard,
+    onPrimaryContainer = CyanNeon,
+    secondary = CyanNeon,
+    onSecondary = ObsidianVoid,
+    secondaryContainer = ObsidianCard,
+    onSecondaryContainer = CyanNeon,
+    tertiary = MintNeon,
+    onTertiary = ObsidianVoid,
+    background = ObsidianVoid,
+    onBackground = TextPrimary,
+    surface = ObsidianSurface,
+    onSurface = TextPrimary,
+    surfaceVariant = ObsidianCard,
+    onSurfaceVariant = TextSecondary,
+    outline = ObsidianBorder,
+    outlineVariant = ObsidianBorderLight,
+    error = CoralGlow,
     onError = Color.White
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF007791),
+    primary = Color(0xFF007A78),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE0F7FA),
-    onPrimaryContainer = Color(0xFF004D40),
+    primaryContainer = Color(0xFFE6FFFA),
+    onPrimaryContainer = Color(0xFF003837),
     secondary = Color(0xFF00838F),
     onSecondary = Color.White,
     background = Color(0xFFF8FAFC),
-    onBackground = Slate900,
+    onBackground = Color(0xFF0F172A),
     surface = Color.White,
-    onSurface = Slate900,
+    onSurface = Color(0xFF0F172A),
     surfaceVariant = Color(0xFFF1F5F9),
-    onSurfaceVariant = Slate700,
+    onSurfaceVariant = Color(0xFF475569),
     outline = Color(0xFFCBD5E1),
-    error = CoralError,
+    error = CoralGlow,
     onError = Color.White
 )
 
 @Composable
 fun DroidMaidTheme(
-    darkTheme: Boolean = true, // Default to sophisticated dark theme
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme

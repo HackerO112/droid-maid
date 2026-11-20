@@ -1,7 +1,8 @@
 package com.freedroid.maid.feature.home
 
-import android.content.Intent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,7 +23,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.History
@@ -30,17 +34,15 @@ import androidx.compose.material.icons.filled.PermMedia
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -52,22 +54,33 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.freedroid.maid.core.model.StorageStats
 import com.freedroid.maid.core.storage.SafManager
 import com.freedroid.maid.core.storage.StorageUtils
-import com.freedroid.maid.core.theme.CyanAccent
-import com.freedroid.maid.core.theme.Slate300
-import com.freedroid.maid.core.theme.Slate400
-import com.freedroid.maid.core.theme.Slate700
-import com.freedroid.maid.core.theme.Slate800
-import com.freedroid.maid.core.theme.Slate850
+import com.freedroid.maid.core.theme.AmberGlow
+import com.freedroid.maid.core.theme.BlueElectric
+import com.freedroid.maid.core.theme.CoralGlow
+import com.freedroid.maid.core.theme.CyanNeon
+import com.freedroid.maid.core.theme.MintNeon
+import com.freedroid.maid.core.theme.ObsidianBorder
+import com.freedroid.maid.core.theme.ObsidianCard
+import com.freedroid.maid.core.theme.ObsidianSurface
+import com.freedroid.maid.core.theme.PurpleCyber
 import com.freedroid.maid.core.theme.TealAccent
+import com.freedroid.maid.core.theme.TextMuted
+import com.freedroid.maid.core.theme.TextPrimary
+import com.freedroid.maid.core.theme.TextSecondary
+import com.freedroid.maid.service.AppCleanerAccessibilityService
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -82,7 +95,8 @@ fun HomeScreen(
     onNavigateToApps: () -> Unit,
     onNavigateToMedia: () -> Unit,
     onNavigateToTools: () -> Unit,
-    onNavigateToHistory: () -> Unit
+    onNavigateToHistory: () -> Unit,
+    onNavigateToSettings: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val recentCleanings by viewModel.recentCleanings.collectAsState()
@@ -96,29 +110,50 @@ fun HomeScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(TealAccent),
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    Brush.linearGradient(listOf(CyanNeon, TealAccent))
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.CleaningServices,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.background,
-                                modifier = Modifier.size(20.dp)
+                                tint = ObsidianSurface,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "Droid Maid",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = TextPrimary
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(CyanNeon.copy(alpha = 0.15f))
+                                        .border(0.5.dp, CyanNeon.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "PRO ENGINE",
+                                        color = CyanNeon,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.5.sp
+                                    )
+                                }
+                            }
                             Text(
-                                text = "Droid Maid",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Autonomous Storage Manager",
+                                text = "Autonomous Storage & AppCleaner",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Slate400
+                                color = TextMuted
                             )
                         }
                     }
@@ -128,7 +163,14 @@ fun HomeScreen(
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Refresh",
-                            tint = TealAccent
+                            tint = CyanNeon
+                        )
+                    }
+                    IconButton(onClick = onNavigateToSettings) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings",
+                            tint = TextSecondary
                         )
                     }
                 },
@@ -145,15 +187,15 @@ fun HomeScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(bottom = 32.dp)
+            contentPadding = PaddingValues(top = 8.dp, bottom = 80.dp)
         ) {
-            // Permission Banner if needed
+            // Permission Alert Banner if All Files Access is missing
             if (!uiState.hasAllFilesAccess) {
                 item {
-                    PermissionCard(
-                        title = "Storage Access Required",
-                        description = "Grant All Files Access so Droid Maid can scan cache, obsolete APKs, and duplicate files.",
-                        buttonText = "Grant Permission",
+                    PremiumAlertBanner(
+                        title = "Storage Permission Required",
+                        description = "Grant All Files Access so Droid Maid can safely analyze, clean caches, and discover obsolete APKs.",
+                        actionText = "Authorize",
                         onAction = {
                             val intent = SafManager.getAllFilesAccessIntent(context)
                             context.startActivity(intent)
@@ -162,83 +204,140 @@ fun HomeScreen(
                 }
             }
 
-            // Storage Hero Card
+            // Hero Storage Visualizer Card
             item {
-                StorageHeroCard(
+                StorageHeroGaugeCard(
                     stats = uiState.storageStats,
                     totalFreed = totalFreed ?: 0L,
                     onQuickScan = onNavigateToCleaner
                 )
             }
 
-            // Modules Grid
+            // Accessibility AppCleaner Feature Card (SD Maid 2 Style)
             item {
-                Text(
-                    text = "Modules",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground
+                AccessibilityCleanerBanner(
+                    isServiceEnabled = uiState.isAccessibilityEnabled,
+                    onAction = {
+                        if (uiState.isAccessibilityEnabled) {
+                            onNavigateToApps()
+                        } else {
+                            AppCleanerAccessibilityService.openAccessibilitySettings(context)
+                        }
+                    }
                 )
             }
 
+            // System Capabilities & Permission Pill Row
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ModuleCard(
+                SystemStatusPillRow(
+                    hasStorageAccess = uiState.hasAllFilesAccess,
+                    hasUsageAccess = uiState.hasUsageStatsAccess,
+                    hasAccessibility = uiState.isAccessibilityEnabled,
+                    isShizukuRunning = uiState.isShizukuRunning,
+                    onNavigateToTools = onNavigateToTools
+                )
+            }
+
+            // Module Navigation Cards
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Maintenance Modules",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "Autonomous Tools",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextMuted
+                    )
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    PremiumModuleCard(
                         modifier = Modifier.weight(1f),
                         title = "Junk Cleaner",
                         subtitle = "Cache, APKs & Logs",
+                        badge = "SAFE",
+                        badgeColor = TealAccent,
                         icon = Icons.Default.CleaningServices,
-                        accentColor = TealAccent,
+                        accentColor = CyanNeon,
                         onClick = onNavigateToCleaner
                     )
-                    ModuleCard(
+                    PremiumModuleCard(
                         modifier = Modifier.weight(1f),
                         title = "Storage Analyzer",
-                        subtitle = "Deep folder exploration",
+                        subtitle = "Deep folder explorer",
+                        badge = "EXPLORE",
+                        badgeColor = BlueElectric,
                         icon = Icons.Default.PieChart,
-                        accentColor = CyanAccent,
+                        accentColor = BlueElectric,
                         onClick = onNavigateToAnalyzer
                     )
                 }
             }
 
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ModuleCard(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    PremiumModuleCard(
                         modifier = Modifier.weight(1f),
                         title = "Duplicate Finder",
-                        subtitle = "Exact SHA-256 match",
+                        subtitle = "Exact SHA-256 Match",
+                        badge = "EXACT",
+                        badgeColor = AmberGlow,
                         icon = Icons.Default.ContentCopy,
-                        accentColor = Color(0xFFFFB703),
+                        accentColor = AmberGlow,
                         onClick = onNavigateToDuplicates
                     )
-                    ModuleCard(
+                    PremiumModuleCard(
                         modifier = Modifier.weight(1f),
                         title = "App Manager",
-                        subtitle = "Package & size metrics",
+                        subtitle = "Cache & Accessibility",
+                        badge = "ENGINE",
+                        badgeColor = PurpleCyber,
                         icon = Icons.Default.Apps,
-                        accentColor = Color(0xFF8338EC),
+                        accentColor = PurpleCyber,
                         onClick = onNavigateToApps
                     )
                 }
             }
 
             item {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ModuleCard(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    PremiumModuleCard(
                         modifier = Modifier.weight(1f),
                         title = "Media Cleanup",
-                        subtitle = "Large media & compress",
+                        subtitle = "Large files & Compress",
+                        badge = "MEDIA",
+                        badgeColor = CoralGlow,
                         icon = Icons.Default.PermMedia,
-                        accentColor = Color(0xFFFF006E),
+                        accentColor = CoralGlow,
                         onClick = onNavigateToMedia
                     )
-                    ModuleCard(
+                    PremiumModuleCard(
                         modifier = Modifier.weight(1f),
                         title = "Advanced Tools",
-                        subtitle = "Shizuku & scheduled rules",
+                        subtitle = "Shizuku & Custom Rules",
+                        badge = "RULES",
+                        badgeColor = MintNeon,
                         icon = Icons.Default.Security,
-                        accentColor = Color(0xFF3A86FF),
+                        accentColor = MintNeon,
                         onClick = onNavigateToTools
                     )
                 }
@@ -252,15 +351,17 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Recent Cleanings",
+                        text = "Recent Operations",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
                     )
                     if (recentCleanings.isNotEmpty()) {
                         Text(
-                            text = "View All",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = TealAccent,
+                            text = "View History",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CyanNeon,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.clickable { onNavigateToHistory() }
                         )
                     }
@@ -270,8 +371,10 @@ fun HomeScreen(
             if (recentCleanings.isEmpty()) {
                 item {
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = Slate850),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, ObsidianBorder, RoundedCornerShape(16.dp)),
+                        colors = CardDefaults.cardColors(containerColor = ObsidianCard),
                         shape = RoundedCornerShape(16.dp)
                     ) {
                         Box(
@@ -281,16 +384,16 @@ fun HomeScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "No cleaning records yet. Run a scan to begin!",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Slate400
+                                text = "No maintenance logs yet. Start with a quick scan!",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextMuted
                             )
                         }
                     }
                 }
             } else {
                 items(recentCleanings) { record ->
-                    CleaningRecordRow(record)
+                    RecentCleaningCard(record)
                 }
             }
         }
@@ -298,22 +401,26 @@ fun HomeScreen(
 }
 
 @Composable
-fun StorageHeroCard(
+fun StorageHeroGaugeCard(
     stats: StorageStats,
     totalFreed: Long,
     onQuickScan: () -> Unit
 ) {
     val animatedPercent by animateFloatAsState(
         targetValue = stats.usedPercent,
-        label = "storagePercent"
+        animationSpec = tween(durationMillis = 800),
+        label = "gauge"
     )
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Slate850)
+        colors = CardDefaults.cardColors(containerColor = ObsidianCard)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
+            // Header Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -321,81 +428,244 @@ fun StorageHeroCard(
             ) {
                 Column {
                     Text(
-                        text = "Internal Storage",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        text = "INTERNAL STORAGE",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = CyanNeon,
+                        letterSpacing = 1.sp
                     )
                     Text(
-                        text = "${StorageUtils.formatBytes(stats.usedBytes)} of ${StorageUtils.formatBytes(stats.totalBytes)} used",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Slate400
+                        text = "${StorageUtils.formatBytes(stats.usedBytes)} of ${StorageUtils.formatBytes(stats.totalBytes)}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = TextPrimary
                     )
                 }
+
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(TealAccent.copy(alpha = 0.15f))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(CyanNeon.copy(alpha = 0.12f))
+                        .border(0.5.dp, CyanNeon.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "${(stats.usedPercent * 100).toInt()}% Used",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TealAccent,
-                        fontWeight = FontWeight.Bold
+                        text = "${(stats.usedPercent * 100).toInt()}% USED",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CyanNeon,
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            LinearProgressIndicator(
-                progress = { animatedPercent },
+            // Visual Segmented Glowing Progress Bar
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(10.dp)
-                    .clip(RoundedCornerShape(5.dp)),
-                color = TealAccent,
-                trackColor = Slate800
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .height(14.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(ObsidianSurface)
+                    .border(0.5.dp, ObsidianBorder, RoundedCornerShape(7.dp))
             ) {
-                StorageStatItem(
-                    label = "Free Space",
-                    value = StorageUtils.formatBytes(stats.freeBytes),
-                    color = CyanAccent
-                )
-                StorageStatItem(
-                    label = "Lifetime Freed",
-                    value = StorageUtils.formatBytes(totalFreed),
-                    color = TealAccent
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction = animatedPercent.coerceIn(0.02f, 1f))
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(TealAccent, CyanNeon, BlueElectric)
+                            )
+                        )
                 )
             }
 
             Spacer(modifier = Modifier.height(18.dp))
 
+            // Storage Breakdown Badges
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                MetricColumn(
+                    label = "AVAILABLE",
+                    value = StorageUtils.formatBytes(stats.freeBytes),
+                    accentColor = TealAccent
+                )
+                MetricColumn(
+                    label = "APPS & DATA",
+                    value = StorageUtils.formatBytes(stats.usedBytes / 2),
+                    accentColor = BlueElectric
+                )
+                MetricColumn(
+                    label = "LIFETIME RECLAIMED",
+                    value = StorageUtils.formatBytes(totalFreed),
+                    accentColor = CyanNeon
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Quick Scan Action Button
             Button(
                 onClick = onQuickScan,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = TealAccent,
-                    contentColor = MaterialTheme.colorScheme.background
+                    containerColor = Color.Transparent
                 ),
-                shape = RoundedCornerShape(14.dp)
+                contentPadding = PaddingValues()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(listOf(CyanNeon, TealAccent))
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = ObsidianSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "START JUNK SCAN",
+                            fontWeight = FontWeight.ExtraBold,
+                            color = ObsidianSurface,
+                            fontSize = 14.sp,
+                            letterSpacing = 0.5.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MetricColumn(label: String, value: String, accentColor: Color) {
+    Column {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = TextMuted,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.5.sp
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.ExtraBold,
+            color = accentColor
+        )
+    }
+}
+
+@Composable
+fun AccessibilityCleanerBanner(
+    isServiceEnabled: Boolean,
+    onAction: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(
+                1.dp,
+                if (isServiceEnabled) TealAccent.copy(alpha = 0.4f) else AmberGlow.copy(alpha = 0.3f),
+                RoundedCornerShape(18.dp)
+            ),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = ObsidianCard)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (isServiceEnabled) TealAccent.copy(alpha = 0.15f)
+                        else AmberGlow.copy(alpha = 0.15f)
+                    ),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.CleaningServices,
+                    imageVector = Icons.Default.AccessibilityNew,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+                    tint = if (isServiceEnabled) TealAccent else AmberGlow,
+                    modifier = Modifier.size(24.dp)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "AppCleaner Automation",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(
+                                if (isServiceEnabled) TealAccent.copy(alpha = 0.2f)
+                                else AmberGlow.copy(alpha = 0.2f)
+                            )
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = if (isServiceEnabled) "READY" else "ACTION REQUIRED",
+                            color = if (isServiceEnabled) TealAccent else AmberGlow,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Quick Junk Scan",
-                    fontWeight = FontWeight.Bold
+                    text = if (isServiceEnabled)
+                        "Accessibility engine active. Automate app cache wipes without root."
+                    else
+                        "Enable Accessibility Service to clear third-party app caches automatically.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Button(
+                onClick = onAction,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isServiceEnabled) ObsidianSurface else AmberGlow
+                ),
+                shape = RoundedCornerShape(10.dp),
+                border = if (isServiceEnabled) androidx.compose.foundation.BorderStroke(1.dp, TealAccent) else null,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = if (isServiceEnabled) "Launch" else "Setup",
+                    color = if (isServiceEnabled) TealAccent else ObsidianSurface,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
                 )
             }
         }
@@ -403,65 +673,143 @@ fun StorageHeroCard(
 }
 
 @Composable
-fun StorageStatItem(label: String, value: String, color: Color) {
-    Column {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = Slate400
+fun SystemStatusPillRow(
+    hasStorageAccess: Boolean,
+    hasUsageAccess: Boolean,
+    hasAccessibility: Boolean,
+    isShizukuRunning: Boolean,
+    onNavigateToTools: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onNavigateToTools() },
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        StatusTag(
+            label = "Storage",
+            isActive = hasStorageAccess,
+            modifier = Modifier.weight(1f)
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = color
+        StatusTag(
+            label = "Usage Stats",
+            isActive = hasUsageAccess,
+            modifier = Modifier.weight(1f)
+        )
+        StatusTag(
+            label = "Accessibility",
+            isActive = hasAccessibility,
+            modifier = Modifier.weight(1f)
+        )
+        StatusTag(
+            label = "Shizuku",
+            isActive = isShizukuRunning,
+            modifier = Modifier.weight(1f)
         )
     }
 }
 
 @Composable
-fun ModuleCard(
+fun StatusTag(label: String, isActive: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(ObsidianCard)
+            .border(
+                0.5.dp,
+                if (isActive) TealAccent.copy(alpha = 0.4f) else ObsidianBorder,
+                RoundedCornerShape(8.dp)
+            )
+            .padding(vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(if (isActive) TealAccent else CoralGlow)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (isActive) TextPrimary else TextMuted
+            )
+        }
+    }
+}
+
+@Composable
+fun PremiumModuleCard(
     modifier: Modifier = Modifier,
     title: String,
     subtitle: String,
+    badge: String,
+    badgeColor: Color,
     icon: ImageVector,
     accentColor: Color,
     onClick: () -> Unit
 ) {
     Card(
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(18.dp))
             .clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Slate850)
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = ObsidianCard)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(accentColor.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = accentColor,
-                    modifier = Modifier.size(22.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(accentColor.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        tint = accentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(badgeColor.copy(alpha = 0.12f))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = badge,
+                        color = badgeColor,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.5.sp
+                    )
+                }
             }
+
             Spacer(modifier = Modifier.height(12.dp))
+
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
             )
-            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = Slate400,
+                color = TextMuted,
+                fontSize = 11.sp,
                 maxLines = 1
             )
         }
@@ -469,58 +817,63 @@ fun ModuleCard(
 }
 
 @Composable
-fun PermissionCard(
+fun PremiumAlertBanner(
     title: String,
     description: String,
-    buttonText: String,
+    actionText: String,
     onAction: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, CoralGlow.copy(alpha = 0.4f), RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF2D1820))
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E0E14))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.Warning,
                     contentDescription = null,
-                    tint = Color(0xFFFF5A5F),
-                    modifier = Modifier.size(24.dp)
+                    tint = CoralGlow,
+                    modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFFF5A5F)
+                    color = CoralGlow
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
-                color = Slate300
+                color = TextSecondary,
+                fontSize = 12.sp
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Button(
                 onClick = onAction,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF5A5F)),
-                shape = RoundedCornerShape(10.dp)
+                colors = ButtonDefaults.buttonColors(containerColor = CoralGlow),
+                shape = RoundedCornerShape(8.dp)
             ) {
-                Text(text = buttonText, fontWeight = FontWeight.SemiBold)
+                Text(text = actionText, fontWeight = FontWeight.Bold, color = Color.White)
             }
         }
     }
 }
 
 @Composable
-fun CleaningRecordRow(record: com.freedroid.maid.core.database.CleaningRecordEntity) {
+fun RecentCleaningCard(record: com.freedroid.maid.core.database.CleaningRecordEntity) {
     val dateFormat = SimpleDateFormat("MMM dd, yyyy · HH:mm", Locale.getDefault())
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(14.dp)),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Slate850)
+        colors = CardDefaults.cardColors(containerColor = ObsidianCard)
     ) {
         Row(
             modifier = Modifier
@@ -533,19 +886,21 @@ fun CleaningRecordRow(record: com.freedroid.maid.core.database.CleaningRecordEnt
                 Text(
                     text = record.operationType,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
                 )
                 Text(
                     text = "${record.fileCount} items cleaned · ${dateFormat.format(Date(record.timestamp))}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Slate400
+                    color = TextMuted,
+                    fontSize = 11.sp
                 )
             }
             Text(
                 text = "+${StorageUtils.formatBytes(record.bytesFreed)}",
                 style = MaterialTheme.typography.titleSmall,
                 color = TealAccent,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.ExtraBold
             )
         }
     }

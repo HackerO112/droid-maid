@@ -1,6 +1,7 @@
 package com.freedroid.maid.feature.duplicate
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +67,7 @@ import com.freedroid.maid.core.theme.CoralError
 import com.freedroid.maid.core.theme.CyanAccent
 import com.freedroid.maid.core.theme.GreenSuccess
 import com.freedroid.maid.core.theme.MintAccent
+import com.freedroid.maid.core.theme.ObsidianBorder
 import com.freedroid.maid.core.theme.Slate400
 import com.freedroid.maid.core.theme.Slate800
 import com.freedroid.maid.core.theme.Slate850
@@ -223,7 +225,8 @@ fun ScanningDuplicatesCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(16.dp)
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
         colors = CardDefaults.cardColors(containerColor = Slate850),
         shape = RoundedCornerShape(20.dp)
     ) {
@@ -332,7 +335,9 @@ fun DuplicateGroupCard(
     onToggleFile: (String) -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, ObsidianBorder, RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Slate850)
     ) {
@@ -389,7 +394,9 @@ fun DuplicateFileRow(
 ) {
     val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(0.5.dp, ObsidianBorder, RoundedCornerShape(10.dp)),
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(containerColor = Slate800)
     ) {

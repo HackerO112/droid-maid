@@ -1,5 +1,5 @@
 ================================================================================
-DROID MAID — BUILD INFORMATION
+DROID MAID — BUILD INFORMATION (HOTFIX REVISION)
 ================================================================================
 
 Application Name:     Droid Maid
@@ -23,32 +23,24 @@ Toolchain Information:
   WorkManager:        2.9.1
   Shizuku API:        13.1.5
 
+New Architecture & Features Added:
+  - AppCleaner Accessibility Engine (SD Maid 2 / SE Style):
+    Automated sequential cache clearing via system storage screens.
+  - Premium Obsidian & Neon Design System:
+    Deep Obsidian black surfaces, 1dp micro-borders, glowing visual track,
+    high-contrast tabular typography, and polished cyber badges.
+  - Adaptive 5-Item Navigation:
+    Eliminated text wrapping on 720px screens ("Storag e" / "Setting s" bug fixed).
+  - StorageStatsManager Cache Integration:
+    Usage Access check with single-tap system settings intent to inspect
+    exact per-app cache and data metrics.
+
 Artifacts:
   Release APK:        release/Droid-Maid-v0.1.0-alpha.apk
   Debug APK:          release/Droid-Maid-v0.1.0-alpha-debug.apk
   Standard Debug APK: app/build/outputs/apk/debug/app-debug.apk
 
 SHA-256 Checksums:
-  9f5a15612627e65bfb017316466c0988a8ceb7e55b5327db2616eb1dccc0d1f0  Droid-Maid-v0.1.0-alpha.apk
-  04e508dcb1fbbb801fa97a4e5dda0105135040e611ad5d431fcfeffd850b508a  Droid-Maid-v0.1.0-alpha-debug.apk
-
-Signer Details (Release):
-  Alias:              droidmaid
-  Algorithm:          RSA 2048-bit (SHA256withRSA)
-  Keystore:           app/keystore/release.jks
-
-Permissions Included:
-  - android.permission.MANAGE_EXTERNAL_STORAGE (ScopedStorage ignored, API 30+)
-  - android.permission.READ_EXTERNAL_STORAGE (maxSdkVersion 32)
-  - android.permission.WRITE_EXTERNAL_STORAGE (maxSdkVersion 29)
-  - android.permission.READ_MEDIA_IMAGES (API 33+)
-  - android.permission.READ_MEDIA_VIDEO (API 33+)
-  - android.permission.READ_MEDIA_AUDIO (API 33+)
-  - android.permission.PACKAGE_USAGE_STATS (StorageStatsManager access)
-  - android.permission.QUERY_ALL_PACKAGES (Installed package inventory)
-  - android.permission.REQUEST_DELETE_PACKAGES (App uninstall intents)
-  - android.permission.POST_NOTIFICATIONS (API 33+ scan reminders)
-  - android.permission.RECEIVE_BOOT_COMPLETED (Scheduled scan reschedule)
-  - android.permission.WAKE_LOCK (WorkManager)
-  - moe.shizuku.manager.permission.API_V23 (Optional privileged binder)
+  78fbd608267b9cde3a730ca55e64c5bc519f95ca6373206e53c0b01dffe845e8  Droid-Maid-v0.1.0-alpha.apk
+  b8ac0913dd7a62604c870a056184980fd289d7308d39c67b11126c1dfe902817  Droid-Maid-v0.1.0-alpha-debug.apk
 ================================================================================
