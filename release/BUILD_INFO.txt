@@ -1,17 +1,17 @@
 ================================================================================
-DROID MAID — BUILD INFORMATION (HOTFIX REVISION)
+DROID MAID — BUILD INFORMATION (RELEASE v0.2.0-alpha)
 ================================================================================
 
 Application Name:     Droid Maid
 Package Name:         com.freedroid.maid
-Version Name:         0.1.0
-Version Code:         1
+Version Name:         0.2.0-alpha
+Version Code:         2
 Build Type:           Release (Signed) & Debug
 Build Date:           2026-11-20
 Target OS:            Android 16 (API 36)
 Minimum Supported OS: Android 8.0 (API 26)
 Compile SDK:          36
-Target Device:        Xiaomi Redmi A3x (Unisoc T603, 3GB RAM, 64GB Storage)
+Target Device:        Xiaomi Redmi A3x (Unisoc T603, 3GB RAM, 64GB Storage, 720x1650)
 
 Toolchain Information:
   JDK:                OpenJDK 17.0.21+9 (Eclipse Temurin)
@@ -23,24 +23,65 @@ Toolchain Information:
   WorkManager:        2.9.1
   Shizuku API:        13.1.5
 
-New Architecture & Features Added:
-  - AppCleaner Accessibility Engine (SD Maid 2 / SE Style):
-    Automated sequential cache clearing via system storage screens.
-  - Premium Obsidian & Neon Design System:
-    Deep Obsidian black surfaces, 1dp micro-borders, glowing visual track,
-    high-contrast tabular typography, and polished cyber badges.
-  - Adaptive 5-Item Navigation:
-    Eliminated text wrapping on 720px screens ("Storag e" / "Setting s" bug fixed).
-  - StorageStatsManager Cache Integration:
-    Usage Access check with single-tap system settings intent to inspect
-    exact per-app cache and data metrics.
+Signature Design & Architectural Features (v0.2.0-alpha):
+  1. Screen A — Home Dashboard (Exact Reference Recreation):
+     - Pure black background (#000000).
+     - Minimal top-right settings icon.
+     - Large glowing emerald particle-wave sphere in upper-middle.
+     - Storage information displayed in center of sphere (large bold used storage typography, GB underneath).
+     - Optimization message ("Storage can be optimized") below sphere.
+     - Green Optimize action pill button (#00D6A0, black text) initiating Cleaning flow.
+     - Four dark charcoal feature cards in a 2x2 grid (#171717): Cleaner, Storage, Duplicates, Media.
+     - Full-width Manage Installed Apps card at the bottom with total apps summary.
+
+  2. Screen B — Cleaning Progress (Exact Reference Recreation):
+     - Black background (#000000).
+     - Centered title: "Cleaning...".
+     - Minimal top-right settings/action icon.
+     - Large animated emerald particle-wave sphere responding visually to live scan progress.
+     - Actual live cleaning info displayed inside sphere (scanned size and file phase).
+     - Dark charcoal statistics card (#171717) anchored near bottom with real engine metrics:
+       * Cache files (System & app caches)
+       * Obsolete files (Leftover APKs & temp files)
+       * Residuals (Empty folders & logs)
+       * Reclaimable storage data
+     - Safe Stop/Cancel and Deep Clean review transitions.
+
+  3. Screen C — Deep Clean (Exact Reference Recreation):
+     - Black background (#000000).
+     - Upper-left back navigation arrow.
+     - Centered title: "Deep clean".
+     - Storage usage percentage in prominent white text (e.g. 32%).
+     - Thin horizontal emerald storage progress bar (#00D6A0) on subtle dark track.
+     - Available storage info underneath (e.g. "34.3 GB available of 50.5 GB").
+     - Vertical stack of rounded dark-grey recommendation cards (#171717) with circular action icons:
+       * Rarely used applications / App cache
+       * Large files
+       * Duplicate photos & files
+       * APK installation files
+     - All preview, selection, and confirmation safeguards strictly preserved.
+
+  4. Signature Visual Identity:
+     - Strict color palette: #000000 (Black), #171717 (Charcoal Card), #202020 (Secondary Card),
+       #FFFFFF (Primary Text), #999999 (Secondary Text), #00D6A0 (Emerald Accent), #00FFB2 (Glow).
+     - High-performance Emerald Particle-Wave Sphere: 3D perspective projection, organic sinusoidal
+       surface wave perturbations, flowing latitude contours, depth-shaded luminous particles,
+       and zero heap allocations inside Canvas onDraw (tuned for 3 GB RAM Unisoc T603).
+     - Seamless adaptive layout for 720x1650 without text clipping or horizontal wrapping.
+
+  5. Preserved Core Engines:
+     - SD Maid 2 / SE-style AppCleanerAccessibilityService automated cache wiper.
+     - Exact duplicate file finder with staged streaming SHA-256 calculation.
+     - Bounded recursive Storage Analyzer and folder reports.
+     - Room SQLite database logging every cleaning record and rule.
+     - Optional Shizuku privileged integration.
 
 Artifacts:
-  Release APK:        release/Droid-Maid-v0.1.0-alpha.apk
-  Debug APK:          release/Droid-Maid-v0.1.0-alpha-debug.apk
+  Release APK:        release/Droid-Maid-v0.2.0-alpha.apk
+  Debug APK:          release/Droid-Maid-v0.2.0-alpha-debug.apk
   Standard Debug APK: app/build/outputs/apk/debug/app-debug.apk
 
 SHA-256 Checksums:
-  78fbd608267b9cde3a730ca55e64c5bc519f95ca6373206e53c0b01dffe845e8  Droid-Maid-v0.1.0-alpha.apk
-  b8ac0913dd7a62604c870a056184980fd289d7308d39c67b11126c1dfe902817  Droid-Maid-v0.1.0-alpha-debug.apk
+  85d6bfc81a238562f6234f263df2c288fbdc434cb1fb38d782320ac4e6efc8c7  Droid-Maid-v0.2.0-alpha.apk
+  a4f0a7ae995ec26c468be28a5f1dc275cd8ffd9bb1fac0fd1d5ced392a749c81  Droid-Maid-v0.2.0-alpha-debug.apk
 ================================================================================

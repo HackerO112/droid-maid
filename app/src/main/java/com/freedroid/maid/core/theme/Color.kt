@@ -3,63 +3,81 @@ package com.freedroid.maid.core.theme
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-// Obsidian & Cyber Dark Theme Palette
-val ObsidianVoid = Color(0xFF070B12)
-val ObsidianBase = Color(0xFF0C111D)
-val ObsidianSurface = Color(0xFF101726)
-val ObsidianCard = Color(0xFF151F33)
-val ObsidianCardHover = Color(0xFF1C2840)
-val ObsidianBorder = Color(0xFF202E47)
-val ObsidianBorderLight = Color(0xFF2C3E5E)
+// Strict Master Reference Palette
+val PureBlack = Color(0xFF000000)
+val CardCharcoal = Color(0xFF171717)
+val CardSecondary = Color(0xFF202020)
+val CardTertiary = Color(0xFF262626)
 
-// Neon & Cyber Accents
-val CyanNeon = Color(0xFF00F0FF)
-val TealAccent = Color(0xFF00D2B4)
-val MintNeon = Color(0xFF10B981)
-val BlueElectric = Color(0xFF3B82F6)
+val TextPrimary = Color(0xFFFFFFFF)
+val TextSecondary = Color(0xFF999999)
+val TextMuted = Color(0xFF666666)
+
+// Emerald Signature Accent & Glow
+val EmeraldAccent = Color(0xFF00D6A0)
+val EmeraldGlow = Color(0xFF00FFB2)
+val EmeraldDeep = Color(0xFF004D38)
+val EmeraldDark = Color(0xFF002E22)
+
+// Borders & Dividers
+val DividerDark = Color(0xFF222222)
+val BorderSubtle = Color(0xFF1F1F1F)
+
+// Functional Status Colors
+val CoralError = Color(0xFFFF4D4D)
+val AmberWarning = Color(0xFFFFB800)
+val GreenSuccess = Color(0xFF00D6A0)
+val BlueInfo = Color(0xFF3B82F6)
+
+// Aliases for seamless backward compatibility across all modules
+val ObsidianVoid = PureBlack
+val ObsidianBase = PureBlack
+val ObsidianSurface = CardCharcoal
+val ObsidianCard = CardCharcoal
+val ObsidianCardHover = CardSecondary
+val ObsidianBorder = DividerDark
+val ObsidianBorderLight = BorderSubtle
+
+val CyanNeon = EmeraldAccent
+val TealAccent = EmeraldAccent
+val MintNeon = EmeraldAccent
+val MintAccent = EmeraldAccent
+val CyanAccent = EmeraldAccent
+val BlueElectric = BlueInfo
 val PurpleCyber = Color(0xFF8B5CF6)
-val CoralGlow = Color(0xFFFF4D4D)
-val AmberGlow = Color(0xFFFFB800)
+val CoralGlow = CoralError
+val AmberGlow = AmberWarning
 
-// Slate & Typography Colors
-val TextPrimary = Color(0xFFF8FAFC)
-val TextSecondary = Color(0xFF94A3B8)
-val TextMuted = Color(0xFF64748B)
-
-// Aliases for seamless design consistency
-val Slate950 = ObsidianVoid
-val Slate900 = ObsidianBase
-val Slate850 = ObsidianCard
-val Slate800 = ObsidianSurface
-val Slate700 = ObsidianBorder
-val Slate600 = ObsidianBorderLight
+val Slate950 = PureBlack
+val Slate900 = PureBlack
+val Slate850 = CardCharcoal
+val Slate800 = CardCharcoal
+val Slate700 = DividerDark
+val Slate600 = BorderSubtle
 val Slate400 = TextSecondary
 val Slate300 = TextPrimary
-val Slate100 = Color(0xFFFFFFFF)
+val Slate100 = Color.White
 
-val CyanAccent = CyanNeon
-val MintAccent = MintNeon
-val CoralError = CoralGlow
-val AmberWarning = AmberGlow
-val GreenSuccess = MintNeon
-val BlueInfo = BlueElectric
+val SurfaceGlass = Color(0xE6171717)
+val CardBorder = DividerDark
 
-val SurfaceGlass = Color(0x99151F33)
-val CardBorder = ObsidianBorder
-
-// Gradients
-val PremiumCyanTealGradient = Brush.horizontalGradient(
-    colors = listOf(CyanNeon, TealAccent)
+// High-End Gradients
+val EmeraldGradient = Brush.horizontalGradient(
+    colors = listOf(EmeraldAccent, EmeraldGlow)
 )
 
 val CardGradiant = Brush.verticalGradient(
-    colors = listOf(ObsidianCard, ObsidianSurface)
-)
-
-val MeterGradient = Brush.sweepGradient(
-    colors = listOf(TealAccent, CyanNeon, BlueElectric, PurpleCyber, TealAccent)
+    colors = listOf(CardCharcoal, CardSecondary)
 )
 
 val GlowGradient = Brush.radialGradient(
-    colors = listOf(CyanNeon.copy(alpha = 0.25f), Color.Transparent)
+    colors = listOf(EmeraldAccent.copy(alpha = 0.25f), Color.Transparent)
+)
+
+val SphereGlowGradient = Brush.radialGradient(
+    colors = listOf(
+        EmeraldAccent.copy(alpha = 0.35f),
+        EmeraldDeep.copy(alpha = 0.15f),
+        Color.Transparent
+    )
 )

@@ -37,17 +37,17 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.freedroid.maid.core.theme.CyanNeon
+import com.freedroid.maid.core.theme.DividerDark
 import com.freedroid.maid.core.theme.DroidMaidTheme
-import com.freedroid.maid.core.theme.ObsidianBorder
-import com.freedroid.maid.core.theme.ObsidianSurface
-import com.freedroid.maid.core.theme.TealAccent
+import com.freedroid.maid.core.theme.EmeraldAccent
+import com.freedroid.maid.core.theme.PureBlack
 import com.freedroid.maid.core.theme.TextMuted
-import com.freedroid.maid.core.theme.TextPrimary
 import com.freedroid.maid.feature.analyzer.StorageAnalyzerScreen
 import com.freedroid.maid.feature.analyzer.StorageAnalyzerViewModel
 import com.freedroid.maid.feature.apps.AppManagerScreen
 import com.freedroid.maid.feature.apps.AppManagerViewModel
+import com.freedroid.maid.feature.cleaning.CleaningProgressScreen
+import com.freedroid.maid.feature.cleaning.DeepCleanScreen
 import com.freedroid.maid.feature.duplicate.DuplicateScreen
 import com.freedroid.maid.feature.duplicate.DuplicateViewModel
 import com.freedroid.maid.feature.history.HistoryScreen
@@ -74,6 +74,8 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector?
     object Duplicates : Screen("duplicates", "Duplicates")
     object Media : Screen("media", "Media")
     object History : Screen("history", "History")
+    object Cleaning : Screen("cleaning", "Cleaning")
+    object DeepClean : Screen("deep_clean", "Deep Clean")
 }
 
 class MainActivity : ComponentActivity() {
@@ -155,10 +157,10 @@ fun MainAppScaffold(
         bottomBar = {
             if (bottomNavItems.any { it.route == currentRoute }) {
                 NavigationBar(
-                    modifier = Modifier.border(0.5.dp, ObsidianBorder),
-                    containerColor = ObsidianSurface,
-                    contentColor = CyanNeon,
-                    tonalElevation = 8.dp
+                    modifier = Modifier.border(0.5.dp, DividerDark),
+                    containerColor = PureBlack,
+                    contentColor = EmeraldAccent,
+                    tonalElevation = 0.dp
                 ) {
                     bottomNavItems.forEach { screen ->
                         NavigationBarItem(
@@ -191,9 +193,9 @@ fun MainAppScaffold(
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = CyanNeon,
-                                selectedTextColor = CyanNeon,
-                                indicatorColor = CyanNeon.copy(alpha = 0.15f),
+                                selectedIconColor = EmeraldAccent,
+                                selectedTextColor = EmeraldAccent,
+                                indicatorColor = EmeraldAccent.copy(alpha = 0.15f),
                                 unselectedIconColor = TextMuted,
                                 unselectedTextColor = TextMuted
                             )
@@ -210,6 +212,7 @@ fun MainAppScaffold(
             enterTransition = { fadeIn() },
             exitTransition = { fadeOut() }
         ) {
+            // Screen A: Home Dashboard (Exact Reference Recreation)
             composable(Screen.Home.route) {
                 HomeScreen(
                     viewModel = homeViewModel,
@@ -220,7 +223,35 @@ fun MainAppScaffold(
                     onNavigateToMedia = { navController.navigate(Screen.Media.route) },
                     onNavigateToTools = { navController.navigate(Screen.Tools.route) },
                     onNavigateToHistory = { navController.navigate(Screen.History.route) },
-                    onNavigateToSettings = { navController.navigate(Screen.Settings.route) }
+                    onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
+                    onNavigateToCleaningProgress = { navController.navigate(Screen.Cleaning.route) },
+                    onNavigateToDeepClean = { navController.navigate(Screen.DeepClean.route) }
+                )
+            }
+
+            // Screen B: Cleaning Progress (Exact Reference Recreation)
+            composable(Screen.Cleaning.route) {
+                CleaningProgressScreen(
+                    junkViewModel = junkViewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
+                    onNavigateToDeepClean = { navController.navigate(Screen.DeepClean.route) },
+                    onNavigateToJunkDetails = { navController.navigate(Screen.Cleaner.route) }
+                )
+            }
+
+            // Screen C: Deep Clean (Exact Reference Recreation)
+            composable(Screen.DeepClean.route) {
+                DeepCleanScreen(
+                    homeViewModel = homeViewModel,
+                    junkViewModel = junkViewModel,
+                    appManagerViewModel = appManagerViewModel,
+                    duplicateViewModel = duplicateViewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToApps = { navController.navigate(Screen.Apps.route) },
+                    onNavigateToAnalyzer = { navController.navigate(Screen.Storage.route) },
+                    onNavigateToDuplicates = { navController.navigate(Screen.Duplicates.route) },
+                    onNavigateToCleaner = { navController.navigate(Screen.Cleaner.route) }
                 )
             }
 
