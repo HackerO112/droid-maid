@@ -1,11 +1,11 @@
 ================================================================================
-DROID MAID — BUILD INFORMATION (RELEASE v0.3.0-alpha)
+DROID MAID — BUILD INFORMATION (RELEASE v0.3.1-alpha)
 ================================================================================
 
 Application Name:     Droid Maid
 Package Name:         com.freedroid.maid
-Version Name:         0.3.0-alpha
-Version Code:         3
+Version Name:         0.3.1-alpha
+Version Code:         4
 Build Type:           Release (Signed) & Debug
 Build Date:           2026-11-21
 Target OS:            Android 16 (API 36)
@@ -23,46 +23,36 @@ Toolchain Information:
   WorkManager:        2.9.1
   Shizuku API:        13.1.5
 
-Signature Design & Architectural Features:
-  1. Exact Reference Visual Identity (Screens A, B, C):
-     - Screen A: Pure black background (#000000), glowing 3D emerald particle-wave sphere,
-       centered storage metrics, quick "Optimize" pill, 2x2 grid cards (#171717), and full-width
-       app manager bottom card.
-     - Screen B: Animated live cleaning sphere showing scanned size and files, with anchored
-       statistics card reporting real engine findings.
-     - Screen C: Deep clean overview with storage percentage, emerald progress line, available
-       space breakdown, and categorized recommendations with circular action icons.
+Fixes & Improvements in v0.3.1-alpha:
+  1. Accessibility Cache Cleaner Reliability & Watchdog:
+     - Fixed issue where cache clearing stopped unexpectedly without completion on 0 B / disabled cache buttons.
+     - Added automatic advance when cache is already 0 B / cleared.
+     - Added per-app watchdog timer (3.2 seconds) ensuring queue never hangs on any screen.
+     - Automatically navigates back from settings subpages before opening the next app.
+     - Returns to Droid Maid upon completion and notifies user with summary dialog:
+       "Cache cleaning completed: X apps processed."
 
-  2. Six Advanced Maintenance & System Features (NEW in v0.3.0-alpha):
-     - CorpseFinder: Orphaned app residue scanner detecting directories left behind by
-       uninstalled packages across /sdcard/, Android/media/, and Android/obb/.
-     - Instant Shizuku Cache Trim: Privileged pm trim-caches 999G execution reclaiming system
-       and app caches in <1 second without UI automation.
-     - WhatsApp & Telegram Messenger Media Cleaner: Deep scanning for 24h expired status previews,
-       duplicate sent media, voice notes older than 30 days, and animated sticker caches.
-     - Burst & Similar Photo Culler: Identifies rapid camera sequences (<=2.5 seconds),
-       recommends keeping the best shot, and stages redundant shots for user review.
-     - APK Vault: One-tap base APK extractor and offline versioned backup to
-       /sdcard/Download/DroidMaid/Backups/.
-     - Flash Storage Hardware Benchmark: Non-destructive 16 MB NAND read/write test with fsync(),
-       filesystem type detection (F2FS / EXT4), and hardware health rating.
+  2. User-Friendly Short & Simple Error Messages Across All Features:
+     - Replaced technical exceptions / stack traces with clear, concise, actionable feedback.
+     - Shizuku Cache Trim: "Instant cache trim completed!" or "Verify Shizuku service."
+     - Storage Benchmark: "Benchmark failed: temporary storage issue."
+     - CorpseFinder: "Cleaned X orphaned residues (Y freed)."
+     - APK Vault: "APK saved to Downloads/DroidMaid/Backups" or "Backup failed: package files inaccessible."
 
-  3. Non-Destructive Invariants & Accessibility Safeguards:
-     - Strict Negative Filters: Prohibits clicking "Clear storage", "Clear data", or any database wiping options.
-     - Positive Matchers: Requires nodes to strictly contain "cache" and clear/wipe phrases.
-     - Emergency Dialog Interceptor: Dismisses or cancels any system prompt asking to delete application data.
-     - Zero unconfirmed deletions across all scan tools.
-
-  4. Dedicated "Nothing Found" Empty States:
-     - Clear, informative empty states across Duplicate Finder, Junk Cleaner, CorpseFinder,
-       App Manager search, Storage Analyzer, and Media Cleanup.
+  3. UI/UX Component Fixes (Screenshot Recreation Fixes):
+     - Hardware Storage Benchmark Card: Fixed button width allocation and text wrapping that
+       previously stretched the button into a vertical bar. Replaced with compact "Run" button with weight(1f).
+     - Accessibility Service Card: Fixed "Configure" button text wrapping ("Configu\nre") by allocating
+       flexible weight to the label column and setting maxLines=1, softWrap=false.
+     - Shizuku Card & CorpseFinder Card: Added flexible weights and horizontal content padding to prevent
+       button squishing on 720x1650 / compact displays.
 
 Artifacts:
-  Release APK:        release/Droid-Maid-v0.3.0-alpha.apk
-  Debug APK:          release/Droid-Maid-v0.3.0-alpha-debug.apk
+  Release APK:        release/Droid-Maid-v0.3.1-alpha.apk
+  Debug APK:          release/Droid-Maid-v0.3.1-alpha-debug.apk
   Standard Debug APK: app/build/outputs/apk/debug/app-debug.apk
 
 SHA-256 Checksums:
-  9bd25314d4b650e60f1f25cca11b48dc582e4cf80b5e4c3f58db1dea74c4f7c0  Droid-Maid-v0.3.0-alpha.apk
-  7917065b444e356e1cc4cbd644af5268a1dd39352e1dc1b6271b7094120a7a68  Droid-Maid-v0.3.0-alpha-debug.apk
+  9c43b34abad14db7c44e997836fd083403475a322283cdb2914e79ae2dfbeb1a  Droid-Maid-v0.3.1-alpha.apk
+  f34625fa763724d07c31a5d03e3fe5187a48babf51a295d49054dd18713aee91  Droid-Maid-v0.3.1-alpha-debug.apk
 ================================================================================

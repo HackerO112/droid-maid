@@ -13,6 +13,7 @@ import com.freedroid.maid.core.storage.SafManager
 import com.freedroid.maid.core.storage.ShizukuManager
 import com.freedroid.maid.core.storage.StorageBenchmark
 import com.freedroid.maid.core.storage.StorageBenchmarkResult
+import com.freedroid.maid.core.storage.StorageUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,9 +38,11 @@ data class ToolsUiState(
     val corpseItems: List<CorpseItem> = emptyList(),
     val isScanningCorpses: Boolean = false,
     val corpseScanFinished: Boolean = false,
+    val corpseFeedbackMessage: String? = null,
     // Benchmark status
     val isBenchmarking: Boolean = false,
-    val benchmarkResult: StorageBenchmarkResult? = null
+    val benchmarkResult: StorageBenchmarkResult? = null,
+    val benchmarkErrorMessage: String? = null
 ) {
     val totalCorpseBytes: Long
         get() = corpseItems.filter { it.isSelected }.sumOf { it.size }
@@ -112,12 +115,17 @@ class AdvancedToolsViewModel(application: Application) : AndroidViewModel(applic
                 }
                 _uiState.value = _uiState.value.copy(
                     isShizukuTrimming = false,
-                    shizukuTrimResult = "Instant Cache Trim Successful! Reclaimed system cache via privileged binder."
+                    shizukuTrimResult = "Instant cache trim completed! System caches cleared."
                 )
             } else {
+                val errorMsg = when {
+                    !ShizukuManager.isRunning() -> "Shizuku is not running on device."
+                    !ShizukuManager.hasPermission() -> "Shizuku permission not authorized."
+                    else -> "Cache trim failed. Verify Shizuku service."
+                }
                 _uiState.value = _uiState.value.copy(
                     isShizukuTrimming = false,
-                    shizukuTrimResult = "Trim failed: ${result.exceptionOrNull()?.message}"
+                    shizukuTrimResult = errorMsg
                 )
             }
         }
@@ -186,8 +194,20 @@ class AdvancedToolsViewModel(application: Application) : AndroidViewModel(applic
 
             // Remove deleted items from UI state
             val remaining = _uiState.value.corpseItems.filter { !it.isSelected }
-            _uiState.value = _uiState.value.copy(corpseItems = remaining)
+            val feedback = if (deletedCount > 0) {
+                "Cleaned $deletedCount orphaned residues (${StorageUtils.formatBytes(freedBytes)} freed)."
+            } else {
+                "No files were removed."
+            }
+            _uiState.value = _uiState.value.copy(
+                corpseItems = remaining,
+                corpseFeedbackMessage = feedback
+            )
         }
+    }
+
+    fun dismissCorpseFeedback() {
+        _uiState.value = _uiState.value.copy(corpseFeedbackMessage = null)
     }
 
     /**
@@ -195,13 +215,25 @@ class AdvancedToolsViewModel(application: Application) : AndroidViewModel(applic
      */
     fun runStorageBenchmark() {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isBenchmarking = true)
+            _uiState.value = _uiState.value.copy(isBenchmarking = true, benchmarkErrorMessage = null)
             val result = StorageBenchmark.runBenchmark(getApplication())
-            _uiState.value = _uiState.value.copy(
-                isBenchmarking = false,
-                benchmarkResult = result
-            )
+            if (result != null) {
+                _uiState.value = _uiState.value.copy(
+                    isBenchmarking = false,
+                    benchmarkResult = result,
+                    benchmarkErrorMessage = null
+                )
+            } else {
+                _uiState.value = _uiState.value.copy(
+                    isBenchmarking = false,
+                    benchmarkErrorMessage = "Benchmark failed: temporary storage issue."
+                )
+            }
         }
+    }
+
+    fun dismissBenchmarkError() {
+        _uiState.value = _uiState.value.copy(benchmarkErrorMessage = null)
     }
 
     fun toggleScheduledScan(enabled: Boolean) {

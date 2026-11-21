@@ -105,4 +105,16 @@ class AdvancedFeaturesTest {
         assertEquals("f2fs", benchResult.filesystemType)
         assertTrue(benchResult.performanceRating.contains("EXCELLENT"))
     }
+
+    @Test
+    fun testAppCleanerCompletionMessageFlow() {
+        val serviceClass = com.freedroid.maid.service.AppCleanerAccessibilityService::class.java
+        val field = serviceClass.getDeclaredField("_completionMessage")
+        field.isAccessible = true
+        val stateFlow = field.get(null) as kotlinx.coroutines.flow.MutableStateFlow<String?>
+        stateFlow.value = "Cache cleaning completed: 5 apps processed."
+        assertEquals("Cache cleaning completed: 5 apps processed.", com.freedroid.maid.service.AppCleanerAccessibilityService.completionMessage.value)
+        com.freedroid.maid.service.AppCleanerAccessibilityService.clearCompletionMessage()
+        assertEquals(null, com.freedroid.maid.service.AppCleanerAccessibilityService.completionMessage.value)
+    }
 }

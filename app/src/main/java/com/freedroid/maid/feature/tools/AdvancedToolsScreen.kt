@@ -178,7 +178,10 @@ fun AdvancedToolsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .size(40.dp)
@@ -194,28 +197,34 @@ fun AdvancedToolsScreen(
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
-                                Column {
+                                Column(modifier = Modifier.weight(1f, fill = false)) {
                                     Text(
                                         text = "Shizuku Integration",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = TextPrimary
+                                        color = TextPrimary,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = if (uiState.isShizukuRunning) "Binder Running (v${uiState.shizukuVersion})" else "Service not running",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (uiState.isShizukuRunning) TealAccent else TextMuted
+                                        color = if (uiState.isShizukuRunning) TealAccent else TextMuted,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
                             }
 
                             if (uiState.isShizukuRunning && !uiState.hasShizukuPermission) {
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Button(
                                     onClick = { viewModel.requestShizukuPermission() },
                                     colors = ButtonDefaults.buttonColors(containerColor = CyanNeon),
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
-                                    Text("Authorize", color = ObsidianSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text("Authorize", color = ObsidianSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -254,7 +263,8 @@ fun AdvancedToolsScreen(
                                     onClick = { viewModel.trimCachesViaShizuku() },
                                     enabled = !uiState.isShizukuTrimming,
                                     colors = ButtonDefaults.buttonColors(containerColor = CyanNeon),
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
                                     if (uiState.isShizukuTrimming) {
                                         CircularProgressIndicator(
@@ -270,7 +280,7 @@ fun AdvancedToolsScreen(
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Trim Now", color = ObsidianSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text("Trim", color = ObsidianSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                     }
                                 }
                             }
@@ -333,7 +343,10 @@ fun AdvancedToolsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .size(40.dp)
@@ -349,26 +362,32 @@ fun AdvancedToolsScreen(
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
-                                Column {
+                                Column(modifier = Modifier.weight(1f, fill = false)) {
                                     Text(
                                         text = "CorpseFinder",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = TextPrimary
+                                        color = TextPrimary,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "Orphaned App Residues",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = TextMuted
+                                        color = TextMuted,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
                             }
 
+                            Spacer(modifier = Modifier.width(8.dp))
                             Button(
                                 onClick = { viewModel.scanCorpseFiles() },
                                 enabled = !uiState.isScanningCorpses,
                                 colors = ButtonDefaults.buttonColors(containerColor = AmberGlow),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                             ) {
                                 if (uiState.isScanningCorpses) {
                                     CircularProgressIndicator(
@@ -377,7 +396,7 @@ fun AdvancedToolsScreen(
                                         strokeWidth = 2.dp
                                     )
                                 } else {
-                                    Text("Scan", color = ObsidianSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text("Scan", color = ObsidianSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -494,7 +513,10 @@ fun AdvancedToolsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .size(40.dp)
@@ -510,26 +532,32 @@ fun AdvancedToolsScreen(
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
-                                Column {
+                                Column(modifier = Modifier.weight(1f, fill = false)) {
                                     Text(
                                         text = "Hardware Storage Benchmark",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = TextPrimary
+                                        color = TextPrimary,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "NAND Read / Write Flash Benchmark",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = TextMuted
+                                        color = TextMuted,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
                             }
 
+                            Spacer(modifier = Modifier.width(8.dp))
                             Button(
                                 onClick = { viewModel.runStorageBenchmark() },
                                 enabled = !uiState.isBenchmarking,
                                 colors = ButtonDefaults.buttonColors(containerColor = CyanNeon),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                             ) {
                                 if (uiState.isBenchmarking) {
                                     CircularProgressIndicator(
@@ -538,7 +566,7 @@ fun AdvancedToolsScreen(
                                         strokeWidth = 2.dp
                                     )
                                 } else {
-                                    Text("Benchmark", color = ObsidianSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text("Run", color = ObsidianSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -598,6 +626,45 @@ fun AdvancedToolsScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
+
+                        uiState.benchmarkErrorMessage?.let { err ->
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = ObsidianSurface),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = null,
+                                        tint = CoralGlow,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = err,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = CoralGlow,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(
+                                        onClick = { viewModel.dismissBenchmarkError() },
+                                        modifier = Modifier.size(24.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Dismiss",
+                                            tint = TextMuted,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -618,7 +685,10 @@ fun AdvancedToolsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .size(40.dp)
@@ -634,34 +704,42 @@ fun AdvancedToolsScreen(
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
-                                Column {
+                                Column(modifier = Modifier.weight(1f, fill = false)) {
                                     Text(
                                         text = "Accessibility Service",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = TextPrimary
+                                        color = TextPrimary,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = if (isA11y) "Active (SD Maid 2 Engine)" else "Disabled in System Settings",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (isA11y) TealAccent else AmberGlow
+                                        color = if (isA11y) TealAccent else AmberGlow,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
                                 }
                             }
 
+                            Spacer(modifier = Modifier.width(8.dp))
                             Button(
                                 onClick = { AppCleanerAccessibilityService.openAccessibilitySettings(context) },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (isA11y) ObsidianSurface else CyanNeon
                                 ),
                                 shape = RoundedCornerShape(10.dp),
-                                border = if (isA11y) androidx.compose.foundation.BorderStroke(1.dp, TealAccent) else null
+                                border = if (isA11y) androidx.compose.foundation.BorderStroke(1.dp, TealAccent) else null,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 Text(
                                     text = if (isA11y) "Configure" else "Enable",
                                     color = if (isA11y) TealAccent else ObsidianSurface,
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -1025,6 +1103,20 @@ fun AdvancedToolsScreen(
             dismissButton = {
                 OutlinedButton(onClick = { showConfirmCorpseDeleteDialog = false }) {
                     Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Corpse Feedback Alert
+    uiState.corpseFeedbackMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissCorpseFeedback() },
+            title = { Text("CorpseFinder", fontWeight = FontWeight.Bold) },
+            text = { Text(msg) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.dismissCorpseFeedback() }) {
+                    Text("OK", color = CyanNeon, fontWeight = FontWeight.Bold)
                 }
             }
         )

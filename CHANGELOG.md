@@ -5,6 +5,24 @@ All notable changes to **Droid Maid** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1-alpha] - 2026-11-21
+
+### Fixed
+- **Accessibility AppCleaner Reliability & Queue Completion**:
+  - Resolved an issue where automation stopped without completing when encountering an application with 0 B cache (disabled "Clear cache" button). The service now immediately marks 0 B apps as clean and smoothly proceeds to the next app in queue.
+  - Implemented an automated 3.2-second per-app watchdog timer ensuring the queue never gets stuck on slow-loading screens or non-standard OEM settings layouts.
+  - Added clean sub-screen back-navigation (`GLOBAL_ACTION_BACK`) before launching the next application in the queue.
+  - Added completion feedback reporting to the user with a clean summary dialog ("Cache cleaning completed: X apps processed").
+  - Added cancellation handling with a clean user-facing status ("Cache cleaning stopped by user").
+- **UI/UX Layout Collision on Compact Displays (720x1650)**:
+  - Fixed the Hardware Storage Benchmark action button that was compressed horizontally and stretched vertically into a tall green bar; assigned flexible `weight(1f)` to title columns, reduced button label to "Run", and enforced `maxLines = 1, softWrap = false`.
+  - Fixed "Configure" button text wrapping into two lines ("Configu\nre") in the Accessibility Service card.
+  - Reinforced flexible constraints across Shizuku and CorpseFinder cards to prevent button squeezing on narrow displays.
+- **Short, Simple Error Messages Across All Features**:
+  - Replaced technical Java exceptions and raw stack traces with short, concise user messages for Storage Benchmark, Shizuku Trim, CorpseFinder, and APK Vault.
+
+---
+
 ## [0.3.0-alpha] - 2026-11-21
 
 ### Added

@@ -32,13 +32,18 @@ class AppCleanerAccessibilityService : AccessibilityService() {
     private var lastClickedStoragePkg: String? = null
     private var lastClearedCachePkg: String? = null
     private var isProcessingStep = false
+    private var appWatchdogRunnable: Runnable? = null
+    private val APP_TIMEOUT_MS = 3200L
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        serviceInstance = this
         _isServiceRunning.value = true
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        cancelWatchdog()
+        serviceInstance = null
         _isServiceRunning.value = false
         stopAutomation()
         return super.onUnbind(intent)
@@ -63,28 +68,44 @@ class AppCleanerAccessibilityService : AccessibilityService() {
 
             // STEP 1: On Storage screen, looking for verified SAFE "Clear Cache" button
             val clearCacheNode = findSafeClearCacheButton(rootNode)
-            if (clearCacheNode != null && clearCacheNode.isEnabled && lastClearedCachePkg != currentPkg) {
-                isProcessingStep = true
-                lastClearedCachePkg = currentPkg
-                clearCacheNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            if (clearCacheNode != null && lastClearedCachePkg != currentPkg) {
+                if (clearCacheNode.isEnabled) {
+                    // Cache exists and can be cleared
+                    isProcessingStep = true
+                    lastClearedCachePkg = currentPkg
+                    cancelWatchdog()
+                    clearCacheNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
 
-                handler.postDelayed({
-                    rootInActiveWindow?.let { activeRoot ->
-                        // Extra safety check: if a data deletion prompt somehow popped up, cancel it!
-                        if (!dismissDangerousDataDeletionDialog(activeRoot)) {
-                            // Check for OEM-specific "Clear cache? OK" confirmation (e.g. Xiaomi / HyperOS)
-                            val safeConfirmNode = findSafeCacheConfirmButton(activeRoot)
-                            safeConfirmNode?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    handler.postDelayed({
+                        rootInActiveWindow?.let { activeRoot ->
+                            // Extra safety check: if a data deletion prompt somehow popped up, cancel it!
+                            if (!dismissDangerousDataDeletionDialog(activeRoot)) {
+                                // Check for OEM-specific "Clear cache? OK" confirmation (e.g. Xiaomi / HyperOS)
+                                val safeConfirmNode = findSafeCacheConfirmButton(activeRoot)
+                                safeConfirmNode?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                            }
                         }
-                    }
 
-                    // Move to next app in queue
+                        // Move to next app in queue
+                        _cleanedCount.value += 1
+                        _queue.removeFirstOrNull()
+                        isProcessingStep = false
+                        proceedNextApp()
+                    }, 350)
+                    return
+                } else {
+                    // Button is disabled: Cache is already 0 B / cleared!
+                    isProcessingStep = true
+                    lastClearedCachePkg = currentPkg
+                    cancelWatchdog()
                     _cleanedCount.value += 1
                     _queue.removeFirstOrNull()
-                    isProcessingStep = false
-                    proceedNextApp()
-                }, 350)
-                return
+                    handler.postDelayed({
+                        isProcessingStep = false
+                        proceedNextApp()
+                    }, 200)
+                    return
+                }
             }
 
             // STEP 2: On App Info screen, looking for "Storage" row/entry
@@ -189,7 +210,6 @@ class AppCleanerAccessibilityService : AccessibilityService() {
         for (kw in keywords) {
             val nodes = root.findAccessibilityNodeInfosByText(kw)
             for (node in nodes) {
-                // Ignore any destructive button on app info
                 if (isDestructiveDataOrStorage(node)) continue
 
                 if (node.isClickable) return node
@@ -290,21 +310,61 @@ class AppCleanerAccessibilityService : AccessibilityService() {
         return null
     }
 
+    private fun scheduleWatchdog(pkg: String) {
+        cancelWatchdog()
+        appWatchdogRunnable = Runnable {
+            if (_isAutomationActive.value && _queue.firstOrNull() == pkg) {
+                // If 3.2s passed and screen didn't finish this app, skip and move on safely
+                _queue.removeFirstOrNull()
+                isProcessingStep = false
+                proceedNextApp()
+            }
+        }
+        handler.postDelayed(appWatchdogRunnable!!, APP_TIMEOUT_MS)
+    }
+
+    private fun cancelWatchdog() {
+        appWatchdogRunnable?.let {
+            handler.removeCallbacks(it)
+            appWatchdogRunnable = null
+        }
+    }
+
     private fun proceedNextApp() {
+        cancelWatchdog()
+        isProcessingStep = false
         val nextPkg = _queue.firstOrNull()
         if (nextPkg != null) {
             _currentCleaningPackage.value = nextPkg
-            launchAppStorageSettings(this, nextPkg)
+            // Pop out of previous app's sub-screen before launching next
+            performGlobalAction(GLOBAL_ACTION_BACK)
+            handler.postDelayed({
+                launchAppStorageSettings(this, nextPkg)
+                scheduleWatchdog(nextPkg)
+            }, 250)
         } else {
             finishAutomation()
         }
     }
 
     private fun finishAutomation() {
+        cancelWatchdog()
+        val totalCleaned = _cleanedCount.value
         _isAutomationActive.value = false
         _currentCleaningPackage.value = null
+        _queue.clear()
+        isProcessingStep = false
+        lastClickedStoragePkg = null
+        lastClearedCachePkg = null
+
+        _completionMessage.value = if (totalCleaned > 0) {
+            "Cache cleaning completed: $totalCleaned apps processed."
+        } else {
+            "Cache cleaning finished. All selected apps checked."
+        }
+
         val intent = Intent(this, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         startActivity(intent)
     }
@@ -314,6 +374,8 @@ class AppCleanerAccessibilityService : AccessibilityService() {
     }
 
     companion object {
+        private var serviceInstance: AppCleanerAccessibilityService? = null
+
         private val _isServiceRunning = MutableStateFlow(false)
         val isServiceRunning = _isServiceRunning.asStateFlow()
 
@@ -328,6 +390,9 @@ class AppCleanerAccessibilityService : AccessibilityService() {
 
         private val _totalQueueCount = MutableStateFlow(0)
         val totalQueueCount = _totalQueueCount.asStateFlow()
+
+        private val _completionMessage = MutableStateFlow<String?>(null)
+        val completionMessage = _completionMessage.asStateFlow()
 
         private val _queue = ArrayDeque<String>()
 
@@ -356,7 +421,11 @@ class AppCleanerAccessibilityService : AccessibilityService() {
         }
 
         fun startCleaningQueue(context: Context, packageNames: List<String>) {
-            if (packageNames.isEmpty()) return
+            if (packageNames.isEmpty()) {
+                _completionMessage.value = "No applications selected to clean."
+                return
+            }
+            _completionMessage.value = null
             _queue.clear()
             _queue.addAll(packageNames)
             _cleanedCount.value = 0
@@ -366,12 +435,20 @@ class AppCleanerAccessibilityService : AccessibilityService() {
             val first = _queue.first()
             _currentCleaningPackage.value = first
             launchAppStorageSettings(context, first)
+            serviceInstance?.scheduleWatchdog(first)
         }
 
         fun stopAutomation() {
+            serviceInstance?.cancelWatchdog()
+            serviceInstance?.isProcessingStep = false
             _queue.clear()
             _isAutomationActive.value = false
             _currentCleaningPackage.value = null
+            _completionMessage.value = "Cache cleaning stopped by user."
+        }
+
+        fun clearCompletionMessage() {
+            _completionMessage.value = null
         }
 
         fun launchAppStorageSettings(context: Context, packageName: String) {

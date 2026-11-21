@@ -60,7 +60,7 @@ data class AppManagerUiState(
     val isAutomationRunning: Boolean = false,
     val currentAutomatingPkg: String? = null,
     val automationProgress: Pair<Int, Int> = Pair(0, 0),
-    val backupMessage: String? = null
+    val feedbackMessage: String? = null
 ) {
     val selectedCacheBytes: Long
         get() = cacheCandidates.filter { it.isSelected }.sumOf { it.cacheSize }
@@ -98,6 +98,13 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
             AppCleanerAccessibilityService.cleanedCount.collect { done ->
                 val total = AppCleanerAccessibilityService.totalQueueCount.value
                 _uiState.value = _uiState.value.copy(automationProgress = Pair(done, total))
+            }
+        }
+        viewModelScope.launch {
+            AppCleanerAccessibilityService.completionMessage.collect { msg ->
+                if (msg != null) {
+                    _uiState.value = _uiState.value.copy(feedbackMessage = msg)
+                }
             }
         }
     }
@@ -223,7 +230,14 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
 
     fun startAutomatedCacheCleaning() {
         val toClean = _uiState.value.cacheCandidates.filter { it.isSelected }.map { it.packageName }
-        if (toClean.isEmpty()) return
+        if (toClean.isEmpty()) {
+            _uiState.value = _uiState.value.copy(feedbackMessage = "Select at least one app to clear cache.")
+            return
+        }
+        if (!_uiState.value.isAccessibilityEnabled) {
+            _uiState.value = _uiState.value.copy(feedbackMessage = "Accessibility service required. Tap 'Enable' to grant permission.")
+            return
+        }
         AppCleanerAccessibilityService.startCleaningQueue(getApplication(), toClean)
     }
 
@@ -343,17 +357,18 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
 
             if (res.isSuccess) {
                 _uiState.value = _uiState.value.copy(
-                    backupMessage = "APK backed up to Downloads/DroidMaid/Backups/${res.getOrNull()}"
+                    feedbackMessage = "APK saved to Downloads/DroidMaid/Backups"
                 )
             } else {
                 _uiState.value = _uiState.value.copy(
-                    backupMessage = "Backup failed: ${res.exceptionOrNull()?.message}"
+                    feedbackMessage = "Backup failed: package files inaccessible."
                 )
             }
         }
     }
 
-    fun dismissBackupMessage() {
-        _uiState.value = _uiState.value.copy(backupMessage = null)
+    fun dismissFeedbackMessage() {
+        _uiState.value = _uiState.value.copy(feedbackMessage = null)
+        AppCleanerAccessibilityService.clearCompletionMessage()
     }
 }

@@ -712,15 +712,15 @@ fun AppManagerScreen(
         )
     }
 
-    // Backup Result Alert
-    uiState.backupMessage?.let { msg ->
+    // App Manager Feedback / Completion Alert
+    uiState.feedbackMessage?.let { msg ->
         AlertDialog(
-            onDismissRequest = { viewModel.dismissBackupMessage() },
-            title = { Text("APK Vault Backup", fontWeight = FontWeight.Bold) },
+            onDismissRequest = { viewModel.dismissFeedbackMessage() },
+            title = { Text("App Manager", fontWeight = FontWeight.Bold) },
             text = { Text(msg) },
             confirmButton = {
-                TextButton(onClick = { viewModel.dismissBackupMessage() }) {
-                    Text("OK", color = CyanNeon)
+                TextButton(onClick = { viewModel.dismissFeedbackMessage() }) {
+                    Text("OK", color = CyanNeon, fontWeight = FontWeight.Bold)
                 }
             }
         )
