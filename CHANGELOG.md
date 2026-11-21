@@ -5,6 +5,31 @@ All notable changes to **Droid Maid** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2-alpha] - 2026-11-21
+
+### Added
+- **Seamless Adaptive Layout from 720p to 4K / 8K**:
+  - Implemented responsive horizontal container constraints (`widthIn(max = 640.dp)`) centered horizontally with pure black (`#000000`) background margins across `MainActivity`, `HomeScreen`, `DeepCleanScreen`, `CleaningProgressScreen`, and `HistoryScreen`.
+  - On compact 720p screens (e.g. Redmi A3x, 360dp width) content fills 100% of the display with zero squishing or button text truncation.
+  - On large tablets, foldables, and 4K/8K displays, content is neatly bound to 640dp max width, preventing horizontal card stretching or oversized navigation layouts.
+  - Centered navigation bar with max width boundary for ultra-wide displays.
+- **Dynamic Contextual Storage Health Tips**:
+  - Added smart real-time storage status tips on Home Dashboard:
+    - `>= 85%`: "Critical: Storage is nearly full!" in coral alert accent.
+    - `>= 60%`: "Storage can be optimized" in subtle muted grey.
+    - `< 60%`: "Storage is clean and healthy" in vibrant emerald accent.
+- **Fluid Animated Storage Numbers & Progress Bars**:
+  - Implemented `animateFloatAsState` fluid count-up animation for the large GB storage figure on Home Dashboard (`HomeScreen`).
+  - Added smooth progress and percentage animations on Deep Clean (`DeepCleanScreen`).
+- **Tactile Haptic Feedback Across Core Actions**:
+  - Integrated `LocalHapticFeedback` across core buttons ("Optimize", "Stop Scan", "Deep Clean", "Review Items", and dashboard navigation cards).
+- **One-Tap Cleaning Report Sharing**:
+  - Added native Android share sheet trigger (`Intent.ACTION_SEND`) to `HistoryScreen`, allowing users to share lifetime reclaimed storage summaries with one tap.
+- **Pure Black Splash Screen (Android 12+)**:
+  - Updated theme resources with `#000000` window background, status bar, and splash screen background for an uncompromised OLED black aesthetic from initial application launch.
+
+---
+
 ## [0.3.1-alpha] - 2026-11-21
 
 ### Fixed

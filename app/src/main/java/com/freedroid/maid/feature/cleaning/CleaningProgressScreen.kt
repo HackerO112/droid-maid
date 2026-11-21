@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -107,16 +110,23 @@ fun CleaningProgressScreen(
         .count { it.category == JunkCategory.EMPTY_DIRECTORIES || it.category == JunkCategory.LOG_FILES }
 
     val scrollState = rememberScrollState()
+    val haptic = LocalHapticFeedback.current
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PureBlack)
-            .padding(horizontal = 20.dp)
-            .verticalScroll(scrollState),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .background(PureBlack),
+        contentAlignment = Alignment.TopCenter
     ) {
-        // Top Header: Centered title "Cleaning..." with minimal top-right Settings icon
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 640.dp)
+                .padding(horizontal = 20.dp)
+                .verticalScroll(scrollState),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Top Header: Centered title "Cleaning..." with minimal top-right Settings icon
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -271,7 +281,10 @@ fun CleaningProgressScreen(
                 // Bottom Action Button Row
                 if (uiState.isScanning) {
                     OutlinedButton(
-                        onClick = { junkViewModel.stopScan() },
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            junkViewModel.stopScan()
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(44.dp),
@@ -297,7 +310,10 @@ fun CleaningProgressScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         OutlinedButton(
-                            onClick = onNavigateToJunkDetails,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onNavigateToJunkDetails()
+                            },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(44.dp),
@@ -312,7 +328,10 @@ fun CleaningProgressScreen(
                         }
 
                         Button(
-                            onClick = onNavigateToDeepClean,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onNavigateToDeepClean()
+                            },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(44.dp),
@@ -335,6 +354,7 @@ fun CleaningProgressScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
     }
+}
 }
 
 @Composable

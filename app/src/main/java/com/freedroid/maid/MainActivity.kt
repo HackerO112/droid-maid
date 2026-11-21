@@ -7,9 +7,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.CleaningServices
@@ -156,62 +162,85 @@ fun MainAppScaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (bottomNavItems.any { it.route == currentRoute }) {
-                NavigationBar(
-                    modifier = Modifier.border(0.5.dp, DividerDark),
-                    containerColor = PureBlack,
-                    contentColor = EmeraldAccent,
-                    tonalElevation = 0.dp
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(PureBlack)
+                        .border(0.5.dp, DividerDark),
+                    contentAlignment = Alignment.Center
                 ) {
-                    bottomNavItems.forEach { screen ->
-                        NavigationBarItem(
-                            selected = currentRoute == screen.route,
-                            alwaysShowLabel = true,
-                            onClick = {
-                                navController.navigate(screen.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
+                    NavigationBar(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 640.dp),
+                        containerColor = PureBlack,
+                        contentColor = EmeraldAccent,
+                        tonalElevation = 0.dp
+                    ) {
+                        bottomNavItems.forEach { screen ->
+                            NavigationBarItem(
+                                selected = currentRoute == screen.route,
+                                alwaysShowLabel = true,
+                                onClick = {
+                                    navController.navigate(screen.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                screen.icon?.let {
-                                    Icon(
-                                        imageVector = it,
-                                        contentDescription = screen.title
+                                },
+                                icon = {
+                                    screen.icon?.let {
+                                        Icon(
+                                            imageVector = it,
+                                            contentDescription = screen.title
+                                        )
+                                    }
+                                },
+                                label = {
+                                    Text(
+                                        text = screen.title,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (currentRoute == screen.route) FontWeight.Bold else FontWeight.Medium
                                     )
-                                }
-                            },
-                            label = {
-                                Text(
-                                    text = screen.title,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (currentRoute == screen.route) FontWeight.Bold else FontWeight.Medium
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = EmeraldAccent,
+                                    selectedTextColor = EmeraldAccent,
+                                    indicatorColor = EmeraldAccent.copy(alpha = 0.15f),
+                                    unselectedIconColor = TextMuted,
+                                    unselectedTextColor = TextMuted
                                 )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = EmeraldAccent,
-                                selectedTextColor = EmeraldAccent,
-                                indicatorColor = EmeraldAccent.copy(alpha = 0.15f),
-                                unselectedIconColor = TextMuted,
-                                unselectedTextColor = TextMuted
                             )
-                        )
+                        }
                     }
                 }
             }
         }
     ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Screen.Home.route,
-            modifier = Modifier.padding(innerPadding),
-            enterTransition = { fadeIn() },
-            exitTransition = { fadeOut() }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(PureBlack),
+            contentAlignment = Alignment.TopCenter
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth()
+                    .widthIn(max = 640.dp)
+                    .padding(innerPadding)
+            ) {
+                NavHost(
+                    navController = navController,
+                    startDestination = Screen.Home.route,
+                    modifier = Modifier.fillMaxSize(),
+                    enterTransition = { fadeIn() },
+                    exitTransition = { fadeOut() }
+                ) {
             // Screen A: Home Dashboard (Exact Reference Recreation)
             composable(Screen.Home.route) {
                 HomeScreen(
@@ -311,6 +340,8 @@ fun MainAppScaffold(
                     viewModel = settingsViewModel,
                     onNavigateBack = { navController.popBackStack() }
                 )
+            }
+        }
             }
         }
     }

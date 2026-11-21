@@ -1,5 +1,6 @@
 package com.freedroid.maid.feature.history
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -48,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.freedroid.maid.core.database.CleaningRecordEntity
@@ -72,6 +76,7 @@ fun HistoryScreen(
     val totalFreed by viewModel.totalFreed.collectAsState()
     val exportedPath by viewModel.exportedFilePath.collectAsState()
     var showClearConfirmDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -87,6 +92,23 @@ fun HistoryScreen(
                 },
                 actions = {
                     if (records.isNotEmpty()) {
+                        IconButton(onClick = {
+                            val totalStr = StorageUtils.formatBytes(totalFreed ?: 0L)
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(
+                                    Intent.EXTRA_TEXT,
+                                    "Droid Maid Maintenance Report:\nTotal space reclaimed: $totalStr across ${records.size} maintenance operations.\nKeep your device clean and fast with Droid Maid!"
+                                )
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, "Share Cleaning Report"))
+                        }) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "Share Report",
+                                tint = TealAccent
+                            )
+                        }
                         IconButton(onClick = { viewModel.exportHistory() }) {
                             Icon(
                                 imageVector = Icons.Default.FileDownload,
@@ -110,11 +132,18 @@ fun HistoryScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.TopCenter
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 640.dp)
+                    .padding(paddingValues)
+            ) {
             // Lifetime Summary Card
             Card(
                 modifier = Modifier
@@ -221,6 +250,7 @@ fun HistoryScreen(
             }
         }
     }
+}
 
     if (showClearConfirmDialog) {
         AlertDialog(

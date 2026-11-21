@@ -1,5 +1,7 @@
 package com.freedroid.maid.feature.cleaning
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,16 +95,23 @@ fun DeepCleanScreen(
     val dupUiState by duplicateViewModel.uiState.collectAsState()
 
     val stats = homeUiState.storageStats
-    val usedPercent = if (stats.totalBytes > 0) {
-        ((stats.usedBytes.toDouble() / stats.totalBytes.toDouble()) * 100).toInt()
-    } else {
-        0
-    }
-    val progressFraction = if (stats.totalBytes > 0) {
+    val haptic = LocalHapticFeedback.current
+
+    val targetFraction = if (stats.totalBytes > 0) {
         (stats.usedBytes.toFloat() / stats.totalBytes.toFloat()).coerceIn(0f, 1f)
     } else {
         0f
     }
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = tween(durationMillis = 800),
+        label = "animatedProgress"
+    )
+    val animatedPercent by animateFloatAsState(
+        targetValue = targetFraction * 100f,
+        animationSpec = tween(durationMillis = 800),
+        label = "animatedPercent"
+    )
 
     val availableStr = StorageUtils.formatBytes(stats.freeBytes)
     val totalStr = StorageUtils.formatBytes(stats.totalBytes)
@@ -117,134 +129,144 @@ fun DeepCleanScreen(
 
     val scrollState = rememberScrollState()
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PureBlack)
-            .padding(horizontal = 20.dp)
-            .verticalScroll(scrollState),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .background(PureBlack),
+        contentAlignment = Alignment.TopCenter
     ) {
-        // Top Header: Back arrow at upper-left and centered title "Deep clean"
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp, bottom = 12.dp)
+                .widthIn(max = 640.dp)
+                .padding(horizontal = 20.dp)
+                .verticalScroll(scrollState),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            IconButton(
-                onClick = onNavigateBack,
+            // Top Header: Back arrow at upper-left and centered title "Deep clean"
+            Box(
                 modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .size(40.dp)
+                    .fillMaxWidth()
+                    .padding(top = 16.dp, bottom = 12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = TextPrimary,
-                    modifier = Modifier.size(24.dp)
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onNavigateBack()
+                    },
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                Text(
+                    text = "Deep clean",
+                    color = TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.align(Alignment.Center)
                 )
             }
 
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Storage Usage Percentage in prominent white text (Animated)
             Text(
-                text = "Deep clean",
+                text = "${animatedPercent.toInt()}%",
                 color = TextPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.align(Alignment.Center)
+                fontSize = 46.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-1).sp
             )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Thin Horizontal Storage Progress Bar with emerald accent (Animated)
+            LinearProgressIndicator(
+                progress = { animatedProgress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp)),
+                color = EmeraldAccent,
+                trackColor = DividerDark
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Available Storage Information underneath
+            Text(
+                text = "$availableStr available of $totalStr",
+                color = TextSecondary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal
+            )
+
+            Spacer(modifier = Modifier.height(28.dp))
+
+            // Vertical Stack of Rounded Dark-Grey Recommendation Cards (#171717)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Recommendation 1: Rarely used applications
+                DeepCleanRecommendationCard(
+                    icon = Icons.Default.Apps,
+                    title = "Rarely used applications",
+                    explanation = "Free space by removing unused packages or clearing app cache",
+                    metric = if (appCacheEstimate > 0L) {
+                        "$appsCount apps • ${StorageUtils.formatBytes(appCacheEstimate)} cache"
+                    } else {
+                        "$appsCount installed applications"
+                    },
+                    onClick = onNavigateToApps
+                )
+
+                // Recommendation 2: Large files
+                DeepCleanRecommendationCard(
+                    icon = Icons.Default.VideoFile,
+                    title = "Large files",
+                    explanation = "Inspect and safely clean videos, archives and huge files",
+                    metric = "Scan largest files across directories",
+                    onClick = onNavigateToAnalyzer
+                )
+
+                // Recommendation 3: Duplicate photos & files
+                DeepCleanRecommendationCard(
+                    icon = Icons.Default.ContentCopy,
+                    title = "Duplicate files",
+                    explanation = "Exact identical copies detected with cryptographic SHA-256",
+                    metric = if (dupCount > 0) {
+                        "$dupCount duplicates • ${StorageUtils.formatBytes(dupWasted)}"
+                    } else {
+                        "Ready to scan duplicates"
+                    },
+                    onClick = onNavigateToDuplicates
+                )
+
+                // Recommendation 4: APK installation files
+                DeepCleanRecommendationCard(
+                    icon = Icons.Default.FolderZip,
+                    title = "APK installation files",
+                    explanation = "Package installers already installed or obsolete",
+                    metric = if (apkCount > 0) {
+                        "$apkCount APKs found • ${StorageUtils.formatBytes(apkSize)}"
+                    } else {
+                        "Clean obsolete package files"
+                    },
+                    onClick = onNavigateToCleaner
+                )
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Storage Usage Percentage in prominent white text
-        Text(
-            text = "$usedPercent%",
-            color = TextPrimary,
-            fontSize = 46.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-1).sp
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Thin Horizontal Storage Progress Bar with emerald accent
-        LinearProgressIndicator(
-            progress = { progressFraction },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(4.dp)
-                .clip(RoundedCornerShape(2.dp)),
-            color = EmeraldAccent,
-            trackColor = DividerDark
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Available Storage Information underneath
-        Text(
-            text = "$availableStr available of $totalStr",
-            color = TextSecondary,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Normal
-        )
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        // Vertical Stack of Rounded Dark-Grey Recommendation Cards (#171717)
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // Recommendation 1: Rarely used applications
-            DeepCleanRecommendationCard(
-                icon = Icons.Default.Apps,
-                title = "Rarely used applications",
-                explanation = "Free space by removing unused packages or clearing app cache",
-                metric = if (appCacheEstimate > 0L) {
-                    "$appsCount apps • ${StorageUtils.formatBytes(appCacheEstimate)} cache"
-                } else {
-                    "$appsCount installed applications"
-                },
-                onClick = onNavigateToApps
-            )
-
-            // Recommendation 2: Large files
-            DeepCleanRecommendationCard(
-                icon = Icons.Default.VideoFile,
-                title = "Large files",
-                explanation = "Inspect and safely clean videos, archives and huge files",
-                metric = "Scan largest files across directories",
-                onClick = onNavigateToAnalyzer
-            )
-
-            // Recommendation 3: Duplicate photos & files
-            DeepCleanRecommendationCard(
-                icon = Icons.Default.ContentCopy,
-                title = "Duplicate files",
-                explanation = "Exact identical copies detected with cryptographic SHA-256",
-                metric = if (dupCount > 0) {
-                    "$dupCount duplicates • ${StorageUtils.formatBytes(dupWasted)}"
-                } else {
-                    "Ready to scan duplicates"
-                },
-                onClick = onNavigateToDuplicates
-            )
-
-            // Recommendation 4: APK installation files
-            DeepCleanRecommendationCard(
-                icon = Icons.Default.FolderZip,
-                title = "APK installation files",
-                explanation = "Package installers already installed or obsolete",
-                metric = if (apkCount > 0) {
-                    "$apkCount APKs found • ${StorageUtils.formatBytes(apkSize)}"
-                } else {
-                    "Clean obsolete package files"
-                },
-                onClick = onNavigateToCleaner
-            )
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
     }
 }
 
@@ -259,11 +281,15 @@ private fun DeepCleanRecommendationCard(
     metric: String,
     onClick: () -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .clickable { onClick() },
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            },
         colors = CardDefaults.cardColors(containerColor = CardCharcoal),
         shape = RoundedCornerShape(16.dp)
     ) {
