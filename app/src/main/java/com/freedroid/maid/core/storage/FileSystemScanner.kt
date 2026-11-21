@@ -105,7 +105,7 @@ class FileSystemScanner(private val context: Context) {
                 currentCoroutineContext().ensureActive()
                 if (isExcluded(dir)) continue
 
-                // Check for thumbnail caches
+                // Check for thumbnail caches and monolithic thumbdata
                 if (dir.name.equals(".thumbnails", ignoreCase = true) ||
                     dir.name.equals("LOST.DIR", ignoreCase = true) ||
                     dir.name.equals(".cache", ignoreCase = true)
@@ -129,6 +129,32 @@ class FileSystemScanner(private val context: Context) {
                     continue
                 }
 
+                // Explicit deep check for DCIM/.thumbnails monolithic thumbdata files
+                if (dir.name.equals("DCIM", ignoreCase = true) || dir.name.equals("Pictures", ignoreCase = true)) {
+                    val innerThumbs = File(dir, ".thumbnails")
+                    if (innerThumbs.exists() && innerThumbs.isDirectory && !isExcluded(innerThumbs)) {
+                        innerThumbs.listFiles()?.forEach { thumbFile ->
+                            if (thumbFile.isFile && (thumbFile.name.startsWith(".thumbdata") || thumbFile.name.endsWith(".thumb"))) {
+                                val tLen = thumbFile.length()
+                                if (tLen > 0) {
+                                    junkList.add(
+                                        JunkItem(
+                                            id = UUID.randomUUID().toString(),
+                                            name = thumbFile.name,
+                                            path = thumbFile.absolutePath,
+                                            size = tLen,
+                                            lastModified = thumbFile.lastModified(),
+                                            category = JunkCategory.THUMBNAIL_CACHE,
+                                            isDirectory = false
+                                        )
+                                    )
+                                    totalBytesFound += tLen
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Check common user folders
                 val targetFolders = listOf("Download", "Downloads", "Documents", "Temp", "tmp")
                 if (targetFolders.any { it.equals(dir.name, ignoreCase = true) }) {
@@ -139,9 +165,12 @@ class FileSystemScanner(private val context: Context) {
 
                         if (!isExcluded(f)) {
                             if (f.isDirectory) {
-                                // Phase: Empty directories
+                                // Phase: Empty directories or dangling .nomedia directories
                                 val children = f.listFiles()
-                                if (children != null && children.isEmpty() && f != dir) {
+                                val isEmptyDir = children != null && (
+                                    children.isEmpty() || (children.size == 1 && children[0].name.equals(".nomedia", ignoreCase = true))
+                                )
+                                if (isEmptyDir && f != dir) {
                                     junkList.add(
                                         JunkItem(
                                             id = UUID.randomUUID().toString(),
@@ -157,8 +186,25 @@ class FileSystemScanner(private val context: Context) {
                             } else {
                                 val name = f.name.lowercase()
                                 val len = f.length()
+                                val now = System.currentTimeMillis()
+                                val ageMillis = now - f.lastModified()
                                 when {
                                     name.endsWith(".tmp") || name.endsWith(".temp") || name.endsWith(".bak") -> {
+                                        junkList.add(
+                                            JunkItem(
+                                                id = UUID.randomUUID().toString(),
+                                                name = f.name,
+                                                path = f.absolutePath,
+                                                size = len,
+                                                lastModified = f.lastModified(),
+                                                category = JunkCategory.CACHE_FILES,
+                                                isDirectory = false
+                                            )
+                                        )
+                                        totalBytesFound += len
+                                    }
+                                    // Incomplete downloads older than 24 hours
+                                    (name.endsWith(".crdownload") || name.endsWith(".part") || name.endsWith(".download")) && ageMillis > 86400000L -> {
                                         junkList.add(
                                             JunkItem(
                                                 id = UUID.randomUUID().toString(),

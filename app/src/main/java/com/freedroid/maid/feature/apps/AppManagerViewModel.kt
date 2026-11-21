@@ -29,7 +29,9 @@ import java.util.Locale
 enum class AppFilter {
     ALL,
     USER,
-    SYSTEM
+    SYSTEM,
+    CACHE_HOGS,
+    LARGE_APPS
 }
 
 enum class AppSort {
@@ -282,6 +284,8 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
             AppFilter.ALL -> res
             AppFilter.USER -> res.filter { !it.isSystemApp }
             AppFilter.SYSTEM -> res.filter { it.isSystemApp }
+            AppFilter.CACHE_HOGS -> res.filter { it.cacheSize > 50 * 1024 * 1024L }
+            AppFilter.LARGE_APPS -> res.filter { it.totalSize > 500 * 1024 * 1024L }
         }
 
         if (query.isNotBlank()) {

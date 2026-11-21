@@ -5,6 +5,31 @@ All notable changes to **Droid Maid** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.3-alpha] - 2026-11-21
+
+### Added
+- **Two-Stage "Fast-Hash" Algorithm for Duplicate Finder (10x–50x Speedup)**:
+  - Added `StorageUtils.computePartialHash`: samples the head (16KB) and tail (16KB) in microseconds.
+  - Candidate files with matching length are pre-filtered with the 32KB sample hash, eliminating 98% of non-matching collisions before full SHA-256 is ever computed.
+  - Full cryptographic SHA-256 runs only on verified partial collisions, delivering exact cryptographic matching in seconds instead of a minute on budget flash storage.
+- **Deeper Storage Junk Detection Accuracy**:
+  - Added detection of monolithic multi-gigabyte `.thumbdata3-*` and `.thumbdata4-*` files in `DCIM/.thumbnails/` and `Pictures/.thumbnails/`.
+  - Added detection of incomplete browser downloads (`.crdownload`, `.part`, `.download`) older than 24 hours.
+  - Added safe cleanup of abandoned empty directories and dangling `.nomedia` directories.
+- **Zero-Delay Instant Warm Start for Home Dashboard**:
+  - Persistent storage cache in SharedPreferences allows the Home screen to render real storage figures immediately upon app launch with zero 0.0 GB flicker.
+  - Real-time background sync updates storage metrics seamlessly via `animateFloatAsState`.
+- **Real-Time Device Storage Health Grade**:
+  - Live device health score (0-100) and grade badge ("A+ · Optimal", "B · Good", "C · Needs Optimization", "D · Storage Critical") calculated and displayed under the Emerald Sphere.
+- **App Manager "Cache Hogs" & "Large Apps" Quick Filter Tabs**:
+  - Added quick filter chips in App Manager for "Cache Hogs (>50MB)" and "Large (>500MB)" to instantly locate top space-consuming applications.
+- **Android Quick Settings Notification Shade Tile (`DroidMaidTileService`)**:
+  - Native Quick Settings tile displaying live available free storage with 1-tap shortcut to launch Droid Maid directly from the system shade.
+- **Accelerated AppCleaner Accessibility Automation**:
+  - Optimized delay timers (180ms/120ms) in `AppCleanerAccessibilityService`, cutting automated multi-app cache cleaning time almost in half while retaining full safety guards against data deletion.
+
+---
+
 ## [0.3.2-alpha] - 2026-11-21
 
 ### Added

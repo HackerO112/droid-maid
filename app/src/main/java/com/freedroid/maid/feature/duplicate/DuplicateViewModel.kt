@@ -90,19 +90,51 @@ class DuplicateViewModel(application: Application) : AndroidViewModel(applicatio
 
                 // Stage 2: Exclude files that have unique sizes
                 val candidates = sizeMap.filter { it.value.size > 1 }
+                val totalCandidates = candidates.values.sumOf { it.size }
 
                 withContext(Dispatchers.Main) {
                     _uiState.value = _uiState.value.copy(
-                        scanProgressText = "Computing SHA-256 for ${candidates.values.sumOf { it.size }} candidate files...",
+                        scanProgressText = "Fast sampling $totalCandidates candidate files...",
                         filesExaminedCount = filesCount,
-                        candidatesCount = candidates.values.sumOf { it.size }
+                        candidatesCount = totalCandidates
                     )
                 }
 
-                // Stage 3 & 4: Compute SHA-256 and group exact duplicates
+                // Stage 3: Two-Stage Fast-Hash (Head + Tail 16KB) to discard false collisions instantly
+                val partialHashMap = mutableMapOf<Pair<Long, String>, MutableList<File>>()
+                var sampledCount = 0
+                for ((size, files) in candidates) {
+                    for (file in files) {
+                        if (!isActive) return@withContext emptyList()
+                        val partial = StorageUtils.computePartialHash(file) { !isActive }
+                        if (partial != null) {
+                            partialHashMap.getOrPut(Pair(size, partial)) { mutableListOf() }.add(file)
+                        }
+                        sampledCount++
+                        if (sampledCount % 20 == 0) {
+                            withContext(Dispatchers.Main) {
+                                _uiState.value = _uiState.value.copy(
+                                    scanProgressText = "Fast sampling $sampledCount / $totalCandidates files..."
+                                )
+                            }
+                        }
+                    }
+                }
+
+                val confirmedCollisions = partialHashMap.filter { it.value.size > 1 }
+                val collisionTotal = confirmedCollisions.values.sumOf { it.size }
+
+                withContext(Dispatchers.Main) {
+                    _uiState.value = _uiState.value.copy(
+                        scanProgressText = "Cryptographic SHA-256 verification on $collisionTotal confirmed matches...",
+                        candidatesCount = collisionTotal
+                    )
+                }
+
+                // Stage 4: Compute full SHA-256 ONLY on confirmed partial collisions
                 val hashMap = mutableMapOf<String, MutableList<File>>()
                 var hashedCount = 0
-                for ((_, files) in candidates) {
+                for ((_, files) in confirmedCollisions) {
                     for (file in files) {
                         if (!isActive) return@withContext emptyList()
                         val hash = StorageUtils.computeSha256(file) { !isActive }
@@ -111,10 +143,10 @@ class DuplicateViewModel(application: Application) : AndroidViewModel(applicatio
                             list.add(file)
                         }
                         hashedCount++
-                        if (hashedCount % 10 == 0) {
+                        if (hashedCount % 5 == 0) {
                             withContext(Dispatchers.Main) {
                                 _uiState.value = _uiState.value.copy(
-                                    scanProgressText = "Hashed $hashedCount candidates..."
+                                    scanProgressText = "Verified $hashedCount / $collisionTotal files..."
                                 )
                             }
                         }

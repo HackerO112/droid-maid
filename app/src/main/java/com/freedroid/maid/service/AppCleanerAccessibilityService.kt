@@ -91,7 +91,7 @@ class AppCleanerAccessibilityService : AccessibilityService() {
                         _queue.removeFirstOrNull()
                         isProcessingStep = false
                         proceedNextApp()
-                    }, 350)
+                    }, 180)
                     return
                 } else {
                     // Button is disabled: Cache is already 0 B / cleared!
@@ -103,7 +103,7 @@ class AppCleanerAccessibilityService : AccessibilityService() {
                     handler.postDelayed({
                         isProcessingStep = false
                         proceedNextApp()
-                    }, 200)
+                    }, 120)
                     return
                 }
             }
@@ -115,7 +115,7 @@ class AppCleanerAccessibilityService : AccessibilityService() {
                     isProcessingStep = true
                     lastClickedStoragePkg = currentPkg
                     storageNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                    handler.postDelayed({ isProcessingStep = false }, 350)
+                    handler.postDelayed({ isProcessingStep = false }, 180)
                     return
                 }
             }
@@ -341,7 +341,7 @@ class AppCleanerAccessibilityService : AccessibilityService() {
             handler.postDelayed({
                 launchAppStorageSettings(this, nextPkg)
                 scheduleWatchdog(nextPkg)
-            }, 250)
+            }, 180)
         } else {
             finishAutomation()
         }

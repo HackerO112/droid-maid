@@ -212,6 +212,23 @@ fun HomeScreen(
                 textAlign = TextAlign.Center
             )
 
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Health Grade Badge
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(tipColor.copy(alpha = 0.12f))
+                    .padding(horizontal = 10.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = "Health: ${uiState.healthGrade}",
+                    color = tipColor,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
             Spacer(modifier = Modifier.height(14.dp))
 
             // Green Optimize Action beneath message

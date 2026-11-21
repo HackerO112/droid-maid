@@ -421,6 +421,28 @@ fun AppManagerScreen(
                             )
                         )
                     }
+                    item {
+                        FilterChip(
+                            selected = uiState.filter == AppFilter.CACHE_HOGS,
+                            onClick = { viewModel.setFilter(AppFilter.CACHE_HOGS) },
+                            label = { Text("Cache Hogs (>50MB)") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = CyanNeon,
+                                selectedLabelColor = ObsidianSurface
+                            )
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = uiState.filter == AppFilter.LARGE_APPS,
+                            onClick = { viewModel.setFilter(AppFilter.LARGE_APPS) },
+                            label = { Text("Large (>500MB)") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = CyanNeon,
+                                selectedLabelColor = ObsidianSurface
+                            )
+                        )
+                    }
                 }
 
                 if (uiState.isLoading) {

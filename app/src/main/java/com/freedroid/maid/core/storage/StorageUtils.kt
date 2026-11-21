@@ -164,6 +164,49 @@ object StorageUtils {
         }
     }
 
+    /**
+     * Extremely fast partial hash: reads up to 16KB from head and 16KB from tail.
+     * Takes microseconds per file. Used to discard non-duplicate candidates with zero full file I/O.
+     */
+    fun computePartialHash(
+        file: File,
+        sampleSize: Int = 16384,
+        checkCancelled: () -> Boolean = { false }
+    ): String? {
+        if (!file.exists() || !file.isFile || !file.canRead()) return null
+        val len = file.length()
+        if (len == 0L) return "empty"
+        return try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            FileInputStream(file).use { fis ->
+                val headBuffer = ByteArray(sampleSize.coerceAtMost(len.toInt()))
+                val headRead = fis.read(headBuffer)
+                if (headRead > 0) {
+                    if (checkCancelled()) return null
+                    digest.update(headBuffer, 0, headRead)
+                }
+                if (len > sampleSize * 2) {
+                    val channel = fis.channel
+                    channel.position(len - sampleSize)
+                    val tailBuffer = ByteArray(sampleSize)
+                    val tailRead = fis.read(tailBuffer)
+                    if (tailRead > 0) {
+                        if (checkCancelled()) return null
+                        digest.update(tailBuffer, 0, tailRead)
+                    }
+                }
+            }
+            val hashBytes = digest.digest()
+            val sb = StringBuilder(hashBytes.size * 2)
+            for (b in hashBytes) {
+                sb.append(String.format("%02x", b))
+            }
+            sb.toString()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun deleteFileSafely(file: File): Boolean {
         if (!file.exists()) return true
         return try {
