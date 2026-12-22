@@ -46,14 +46,12 @@ object ShizukuManager {
         }
     }
 
-    /**
-     * Executes a privileged shell command via Shizuku binder.
-     */
-    fun executeCommand(command: String): Result<String> {
+    private fun executeCommand(arguments: Array<String>): Result<String> {
         return try {
             if (!isRunning() || !hasPermission()) {
                 return Result.failure(IllegalStateException("Shizuku service is not running or permission not granted."))
             }
+            require(arguments.isNotEmpty() && arguments.none { '\u0000' in it })
 
             val newProcessMethod = Shizuku::class.java.getDeclaredMethod(
                 "newProcess",
@@ -62,7 +60,7 @@ object ShizukuManager {
                 String::class.java
             )
             newProcessMethod.isAccessible = true
-            val process = newProcessMethod.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
+            val process = newProcessMethod.invoke(null, arguments, null, null) as Process
             val output = BufferedReader(InputStreamReader(process.inputStream)).use { it.readText() }
             val exitCode = process.waitFor()
 
@@ -70,20 +68,44 @@ object ShizukuManager {
                 Result.success(output.trim())
             } else {
                 val errorOutput = BufferedReader(InputStreamReader(process.errorStream)).use { it.readText() }
-                Result.failure(Exception("Process exited with code $exitCode: $errorOutput"))
+                Result.failure(
+                    Exception(
+                        "Process exited with code $exitCode: ${
+                            errorOutput.ifBlank { output }.trim()
+                        }"
+                    )
+                )
             }
         } catch (t: Throwable) {
             Result.failure(t)
         }
     }
 
-    /**
-     * Privileged 1-second system-wide cache trim.
-     * Uses Android Package Manager's native `pm trim-caches` command to instantly
-     * reclaim all application caches across the entire device without manual UI automation.
-     */
-    fun trimAllCaches(): Result<String> {
-        // 999G instructs PM to trim as much as possible down to requested threshold
-        return executeCommand("pm trim-caches 999G")
+    fun getDexoptStatus(packageName: String): Result<DexoptStatus?> {
+        if (!isSafePackageIdentifier(packageName)) {
+            return Result.failure(IllegalArgumentException("Invalid package name."))
+        }
+        return executeCommand(arrayOf("dumpsys", "package", packageName)).map {
+            parseDexoptStatus(it, packageName)
+        }
     }
+
+    fun compilePackageToSpeed(packageName: String): Result<String> {
+        if (!isSafePackageIdentifier(packageName)) {
+            return Result.failure(IllegalArgumentException("Invalid package name."))
+        }
+        return executeCommand(arrayOf("cmd", "package", "compile", "-m", "speed", packageName))
+    }
+
+    fun setRuntimePermission(packageName: String, permissionName: String, grant: Boolean): Result<String> {
+        if (!isSafePackageIdentifier(packageName) || !isSafePackageIdentifier(permissionName)) {
+            return Result.failure(IllegalArgumentException("Invalid package or permission name."))
+        }
+        val action = if (grant) "grant" else "revoke"
+        return executeCommand(arrayOf("pm", action, packageName, permissionName))
+    }
+
+    /** Uses Package Manager's cache trim operation; no shell parsing is involved. */
+    fun trimAllCaches(): Result<String> =
+        executeCommand(arrayOf("pm", "trim-caches", "999G"))
 }

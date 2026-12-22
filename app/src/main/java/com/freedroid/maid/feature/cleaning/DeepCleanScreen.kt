@@ -3,7 +3,7 @@ package com.freedroid.maid.feature.cleaning
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,18 +17,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.VideoFile
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -42,41 +38,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.freedroid.maid.core.model.JunkCategory
 import com.freedroid.maid.core.storage.StorageUtils
-import com.freedroid.maid.core.theme.CardCharcoal
-import com.freedroid.maid.core.theme.CardSecondary
-import com.freedroid.maid.core.theme.DividerDark
-import com.freedroid.maid.core.theme.EmeraldAccent
-import com.freedroid.maid.core.theme.PureBlack
-import com.freedroid.maid.core.theme.TextPrimary
-import com.freedroid.maid.core.theme.TextSecondary
+import com.freedroid.maid.core.theme.DesignTokens
+import com.freedroid.maid.core.theme.PrismaTheme
 import com.freedroid.maid.feature.apps.AppManagerViewModel
 import com.freedroid.maid.feature.duplicate.DuplicateViewModel
 import com.freedroid.maid.feature.home.HomeViewModel
 import com.freedroid.maid.feature.junk.JunkViewModel
+import com.freedroid.maid.ui.components.CosmicBackground
+import com.freedroid.maid.ui.components.CosmicScene
+import com.freedroid.maid.ui.components.MonolithSectionLabel
+import com.freedroid.maid.ui.components.PrismaJewelWell
+import com.freedroid.maid.ui.components.SleekCard
 
-/**
- * Screen C — Deep Clean (Exact Reference Design Recreation)
- *
- * Features:
- * - Pure black background (#000000)
- * - Upper-left back arrow
- * - Centered title: "Deep clean"
- * - Storage usage percentage in prominent white text (e.g. 32%)
- * - Thin horizontal storage progress bar with emerald accent
- * - Available storage information underneath (e.g. "34.3 GB available of 50.5 GB")
- * - Vertical stack of rounded dark-grey recommendation cards:
- *   - Rarely used applications / App cache
- *   - Large files
- *   - Duplicate photos & files
- *   - APK installation files
- * - Circular action icon on the right of each card
- * - Safe preview & navigation: never deletes immediately on tap
- */
 @Composable
 fun DeepCleanScreen(
     homeViewModel: HomeViewModel,
@@ -94,6 +73,7 @@ fun DeepCleanScreen(
     val appUiState by appManagerViewModel.uiState.collectAsState()
     val dupUiState by duplicateViewModel.uiState.collectAsState()
 
+    val c = PrismaTheme.colors
     val stats = homeUiState.storageStats
     val haptic = LocalHapticFeedback.current
 
@@ -104,50 +84,40 @@ fun DeepCleanScreen(
     }
     val animatedProgress by animateFloatAsState(
         targetValue = targetFraction,
-        animationSpec = tween(durationMillis = 800),
+        animationSpec = tween(durationMillis = 600),
         label = "animatedProgress"
-    )
-    val animatedPercent by animateFloatAsState(
-        targetValue = targetFraction * 100f,
-        animationSpec = tween(durationMillis = 800),
-        label = "animatedPercent"
     )
 
     val availableStr = StorageUtils.formatBytes(stats.freeBytes)
     val totalStr = StorageUtils.formatBytes(stats.totalBytes)
 
-    // Real dynamic counts from sub-engines
     val apkItems = junkUiState.items.filter { it.category == JunkCategory.OBSOLETE_APK }
     val apkCount = apkItems.size
     val apkSize = apkItems.sumOf { it.size }
-
     val dupCount = dupUiState.groups.sumOf { it.files.size }
     val dupWasted = dupUiState.totalWastedBytes
-
     val appsCount = appUiState.apps.size
     val appCacheEstimate = appUiState.totalCacheBytes
 
     val scrollState = rememberScrollState()
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(PureBlack),
-        contentAlignment = Alignment.TopCenter
+    CosmicBackground(
+        scene = CosmicScene.DEFAULT,
+        modifier = Modifier.fillMaxSize()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 640.dp)
-                .padding(horizontal = 20.dp)
-                .verticalScroll(scrollState),
+                .padding(horizontal = DesignTokens.Spacing.s16)
+                .verticalScroll(scrollState)
+                .align(Alignment.TopCenter),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top Header: Back arrow at upper-left and centered title "Deep clean"
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 16.dp, bottom = 12.dp)
+                    .padding(top = DesignTokens.Spacing.s16, bottom = DesignTokens.Spacing.s12)
             ) {
                 IconButton(
                     onClick = {
@@ -156,71 +126,84 @@ fun DeepCleanScreen(
                     },
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        .size(40.dp)
+                        .size(DesignTokens.TouchTarget.minSize)
+                        .clip(DesignTokens.Radius.buttonShape)
+                        .background(c.surfaceCard)
+                        .border(1.dp, c.borderHair, DesignTokens.Radius.buttonShape)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = TextPrimary,
-                        modifier = Modifier.size(24.dp)
+                        tint = c.textPrimary
                     )
                 }
 
                 Text(
-                    text = "Deep clean",
-                    color = TextPrimary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    text = "Deep Clean",
+                    color = c.textPrimary,
+                    fontSize = DesignTokens.Type.title,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = (-0.25).sp,
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.s8))
 
-            // Storage Usage Percentage in prominent white text (Animated)
-            Text(
-                text = "${animatedPercent.toInt()}%",
-                color = TextPrimary,
-                fontSize = 46.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-1).sp
-            )
+            SleekCard(modifier = Modifier.fillMaxWidth(), padding = DesignTokens.Spacing.s24) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "STORAGE UTILIZED",
+                        color = c.textMuted,
+                        fontSize = DesignTokens.Type.label,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.8.sp
+                    )
+                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.s8))
+                    Text(
+                        text = "${(animatedProgress * 100f).toInt()}%",
+                        color = c.textPrimary,
+                        fontSize = DesignTokens.Type.hero,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = (-0.5).sp,
+                        style = TextStyle(fontFeatureSettings = "tnum")
+                    )
+                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.s16))
+                    LinearProgressIndicator(
+                        progress = { animatedProgress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(DesignTokens.Radius.cardShape),
+                        color = c.textPrimary,
+                        trackColor = c.surfaceSubtle
+                    )
+                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.s12))
+                    Text(
+                        text = "$availableStr available of $totalStr",
+                        color = c.textSecondary,
+                        fontSize = DesignTokens.Type.body,
+                        style = TextStyle(fontFeatureSettings = "tnum")
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.s24))
 
-            // Thin Horizontal Storage Progress Bar with emerald accent (Animated)
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp)),
-                color = EmeraldAccent,
-                trackColor = DividerDark
-            )
+            MonolithSectionLabel(text = "Recommendations", trailingText = "04")
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.s12))
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Available Storage Information underneath
-            Text(
-                text = "$availableStr available of $totalStr",
-                color = TextSecondary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Normal
-            )
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // Vertical Stack of Rounded Dark-Grey Recommendation Cards (#171717)
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s12)
             ) {
-                // Recommendation 1: Rarely used applications
                 DeepCleanRecommendationCard(
                     icon = Icons.Default.Apps,
                     title = "Rarely used applications",
-                    explanation = "Free space by removing unused packages or clearing app cache",
+                    explanation = "Inspect packages and clear accumulated app cache",
                     metric = if (appCacheEstimate > 0L) {
                         "$appsCount apps • ${StorageUtils.formatBytes(appCacheEstimate)} cache"
                     } else {
@@ -229,20 +212,18 @@ fun DeepCleanScreen(
                     onClick = onNavigateToApps
                 )
 
-                // Recommendation 2: Large files
                 DeepCleanRecommendationCard(
                     icon = Icons.Default.VideoFile,
                     title = "Large files",
-                    explanation = "Inspect and safely clean videos, archives and huge files",
-                    metric = "Scan largest files across directories",
+                    explanation = "Inspect and clean heavy videos, archives, and files",
+                    metric = "Inspect largest files by directory",
                     onClick = onNavigateToAnalyzer
                 )
 
-                // Recommendation 3: Duplicate photos & files
                 DeepCleanRecommendationCard(
                     icon = Icons.Default.ContentCopy,
                     title = "Duplicate files",
-                    explanation = "Exact identical copies detected with cryptographic SHA-256",
+                    explanation = "Exact identical copies verified via SHA-256",
                     metric = if (dupCount > 0) {
                         "$dupCount duplicates • ${StorageUtils.formatBytes(dupWasted)}"
                     } else {
@@ -251,13 +232,12 @@ fun DeepCleanScreen(
                     onClick = onNavigateToDuplicates
                 )
 
-                // Recommendation 4: APK installation files
                 DeepCleanRecommendationCard(
                     icon = Icons.Default.FolderZip,
                     title = "APK installation files",
-                    explanation = "Package installers already installed or obsolete",
+                    explanation = "Obsolete package installers ready for cleanup",
                     metric = if (apkCount > 0) {
-                        "$apkCount APKs found • ${StorageUtils.formatBytes(apkSize)}"
+                        "$apkCount APKs • ${StorageUtils.formatBytes(apkSize)}"
                     } else {
                         "Clean obsolete package files"
                     },
@@ -265,14 +245,11 @@ fun DeepCleanScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.s32))
         }
     }
 }
 
-/**
- * Reusable recommendation card matching Screen C specifications.
- */
 @Composable
 private fun DeepCleanRecommendationCard(
     icon: ImageVector,
@@ -281,81 +258,60 @@ private fun DeepCleanRecommendationCard(
     metric: String,
     onClick: () -> Unit
 ) {
+    val c = PrismaTheme.colors
     val haptic = LocalHapticFeedback.current
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
-            },
-        colors = CardDefaults.cardColors(containerColor = CardCharcoal),
-        shape = RoundedCornerShape(16.dp)
+    SleekCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        }
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(PureBlack),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = EmeraldAccent,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            PrismaJewelWell(
+                icon = icon,
+                tint = c.textPrimary,
+                size = 44.dp,
+                iconSize = 20.dp
+            )
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(DesignTokens.Spacing.s12))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    color = TextPrimary,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = explanation,
-                    color = TextSecondary,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = metric,
-                    color = EmeraldAccent,
-                    fontSize = 11.sp,
+                    color = c.textPrimary,
+                    fontSize = DesignTokens.Type.body,
                     fontWeight = FontWeight.Medium
                 )
-            }
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            // Circular action icon on the right
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(CardSecondary),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                    contentDescription = "Open",
-                    tint = EmeraldAccent,
-                    modifier = Modifier.size(14.dp)
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.s4))
+                Text(
+                    text = explanation,
+                    color = c.textSecondary,
+                    fontSize = DesignTokens.Type.label,
+                    fontWeight = FontWeight.Medium
+                )
+                Spacer(modifier = Modifier.height(DesignTokens.Spacing.s4))
+                Text(
+                    text = metric,
+                    color = c.textMuted,
+                    fontSize = DesignTokens.Type.label,
+                    fontWeight = FontWeight.Medium,
+                    style = TextStyle(fontFeatureSettings = "tnum")
                 )
             }
+
+            Spacer(modifier = Modifier.width(DesignTokens.Spacing.s8))
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "Open",
+                tint = c.textMuted,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }

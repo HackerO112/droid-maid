@@ -5,14 +5,20 @@ import com.freedroid.maid.core.model.BurstPhotoItem
 import com.freedroid.maid.core.model.CorpseItem
 import com.freedroid.maid.core.model.MessengerCategory
 import com.freedroid.maid.core.model.MessengerType
+import com.freedroid.maid.core.storage.isSafeCorpsePath
 import com.freedroid.maid.core.storage.StorageBenchmarkResult
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
-import java.io.File
+import org.junit.rules.TemporaryFolder
 
 class AdvancedFeaturesTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
 
     @Test
     fun testCorpseItemProperties() {
@@ -32,6 +38,34 @@ class AdvancedFeaturesTest {
         assertEquals(12, corpse.fileCount)
         assertTrue(corpse.isSelected)
         assertEquals("/storage/emulated/0/Android/media/org.example.uninstalled", corpse.file.path)
+    }
+
+    @Test
+    fun corpseDeletionRequiresOptInAndAnAndroidAppDataPath() {
+        val storageRoot = tempFolder.newFolder("storage")
+        val appFolder = File(storageRoot, "Android/media/org.example.uninstalled").apply { mkdirs() }
+        val corpse = CorpseItem(
+            id = "c2",
+            name = appFolder.name,
+            path = appFolder.absolutePath,
+            size = 1L,
+            fileCount = 1,
+            suspectedPackage = appFolder.name,
+            lastModified = 1L
+        )
+
+        assertFalse(corpse.isSelected)
+        assertFalse(isSafeCorpsePath(corpse, storageRoot))
+        assertTrue(isSafeCorpsePath(corpse.copy(isSelected = true), storageRoot))
+
+        val userFolder = File(storageRoot, "com.family.photos").apply { mkdirs() }
+        val rootFolderItem = corpse.copy(
+            name = userFolder.name,
+            path = userFolder.absolutePath,
+            suspectedPackage = userFolder.name,
+            isSelected = true
+        )
+        assertFalse(isSafeCorpsePath(rootFolderItem, storageRoot))
     }
 
     @Test

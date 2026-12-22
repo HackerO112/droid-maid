@@ -6,6 +6,5 @@ data class CleaningResult(
     val successfulDeletions: Int,
     val failedDeletions: Int,
     val bytesFreed: Long,
-    val errors: List<String> = emptyList(),
-    val isComplete: Boolean = true
+    val errors: List<String> = emptyList()
 )

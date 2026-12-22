@@ -1,0 +1,41 @@
+# Storage Booster 3D Rocket — Seamless Ogive Nose + Tapered Body + Nozzle Collar + Fins + Exhaust Plume
+
+rocket_body = revolve([
+    (0.00, 1.04),
+    (0.10, 0.86),
+    (0.22, 0.56),
+    (0.32, 0.24),
+    (0.35, -0.06),
+    (0.31, -0.40),
+    (0.22, -0.66),
+    (0.00, -0.66)
+], segs=24)
+    | smooth(angle=40)
+    | mat("rocket_alloy", color=(0.16, 0.76, 0.98), emissive=(0.08, 0.38, 0.76), metallic=0.45, roughness=0.16);
+
+# Metallic Thruster Nozzle Collar cleanly at tail gap (-0.67..-0.73)
+nozzle_ring = torus(0.18, 0.03, segs=20)
+    | move(0, 0, -0.695)
+    | mat("rocket_nozzle", color=(0.86, 0.92, 0.99), emissive=(0.15, 0.35, 0.65), metallic=0.65, roughness=0.15);
+
+# Glowing Porthole Ring on Front (-Y)
+porthole = torus(0.11, 0.025, segs=20)
+    | rot(90, 0, 0)
+    | move(0, -0.37, 0.10)
+    | mat("rocket_porthole", color=(0.92, 0.98, 1.0), emissive=(0.45, 0.88, 1.0), roughness=0.10);
+
+# 3 Swept Radial Fins positioned cleanly outside the fuselage barrel
+fin_pts = [(0.0, 0.02), (0.28, -0.22), (0.28, -0.58), (0.0, -0.52)];
+_fin_base = extrude2d(fin_pts, -0.022, 0.022) | rot(90, 0, 0);
+
+fin_0 = _fin_base | move(0.35, 0, -0.08)
+    | mat("rocket_fins", color=(0.28, 0.52, 0.98), emissive=(0.12, 0.30, 0.72), metallic=0.35, roughness=0.20);
+fin_1 = _fin_base | move(0.35, 0, -0.08) | rot(0, 0, 120) | mat("rocket_fins");
+fin_2 = _fin_base | move(0.35, 0, -0.08) | rot(0, 0, 240) | mat("rocket_fins");
+
+# Thruster Exhaust Plume cleanly below nozzle_ring (centered z=-0.95, spans -1.14..-0.76)
+plume = cone(0.17, 0.02, 0.38, segs=20)
+    | smooth(angle=40)
+    | rot(180, 0, 0)
+    | move(0, 0, -0.95)
+    | mat("rocket_plume", color=(0.12, 0.96, 0.70), emissive=(0.28, 0.96, 0.68), roughness=0.08);

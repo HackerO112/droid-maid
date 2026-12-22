@@ -14,7 +14,4 @@ data class StorageStats(
 ) {
     val usedPercent: Float
         get() = if (totalBytes > 0) (usedBytes.toFloat() / totalBytes.toFloat()) else 0f
-
-    val freePercent: Float
-        get() = if (totalBytes > 0) (freeBytes.toFloat() / totalBytes.toFloat()) else 0f
 }

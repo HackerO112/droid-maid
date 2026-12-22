@@ -40,6 +40,12 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun deleteRecord(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            db.cleaningDao().deleteRecord(id)
+        }
+    }
+
     fun exportHistory() {
         viewModelScope.launch {
             val list = records.value

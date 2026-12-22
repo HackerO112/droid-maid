@@ -29,6 +29,7 @@ import java.util.Locale
 class AppCleanerAccessibilityService : AccessibilityService() {
 
     private val handler = Handler(Looper.getMainLooper())
+    private var edgeGlowOverlay: AiTakeoverEdgeGlowOverlay? = null
     private var lastClickedStoragePkg: String? = null
     private var lastClearedCachePkg: String? = null
     private var isProcessingStep = false
@@ -38,15 +39,29 @@ class AppCleanerAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         serviceInstance = this
+        edgeGlowOverlay = AiTakeoverEdgeGlowOverlay(this)
         _isServiceRunning.value = true
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         cancelWatchdog()
+        edgeGlowOverlay?.hide(immediate = true)
+        edgeGlowOverlay = null
         serviceInstance = null
         _isServiceRunning.value = false
         stopAutomation()
         return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        cancelWatchdog()
+        edgeGlowOverlay?.hide(immediate = true)
+        edgeGlowOverlay = null
+        if (serviceInstance === this) {
+            serviceInstance = null
+        }
+        _isServiceRunning.value = false
+        super.onDestroy()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -349,6 +364,7 @@ class AppCleanerAccessibilityService : AccessibilityService() {
 
     private fun finishAutomation() {
         cancelWatchdog()
+        edgeGlowOverlay?.hide()
         val totalCleaned = _cleanedCount.value
         _isAutomationActive.value = false
         _currentCleaningPackage.value = null
@@ -370,6 +386,7 @@ class AppCleanerAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
+        edgeGlowOverlay?.hide(immediate = true)
         stopAutomation()
     }
 
@@ -434,12 +451,14 @@ class AppCleanerAccessibilityService : AccessibilityService() {
 
             val first = _queue.first()
             _currentCleaningPackage.value = first
+            serviceInstance?.edgeGlowOverlay?.show()
             launchAppStorageSettings(context, first)
             serviceInstance?.scheduleWatchdog(first)
         }
 
         fun stopAutomation() {
             serviceInstance?.cancelWatchdog()
+            serviceInstance?.edgeGlowOverlay?.hide()
             serviceInstance?.isProcessingStep = false
             _queue.clear()
             _isAutomationActive.value = false

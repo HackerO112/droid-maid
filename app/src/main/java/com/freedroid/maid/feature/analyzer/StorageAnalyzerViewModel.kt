@@ -45,7 +45,7 @@ class StorageAnalyzerViewModel(application: Application) : AndroidViewModel(appl
 
     private var loadJob: Job? = null
 
-    init {
+    fun refreshCurrentDirectory() {
         loadDirectory(_uiState.value.currentDirectory)
     }
 

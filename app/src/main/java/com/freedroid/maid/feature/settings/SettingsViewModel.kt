@@ -14,8 +14,6 @@ enum class AppThemeMode {
 
 data class SettingsUiState(
     val themeMode: AppThemeMode = AppThemeMode.DARK,
-    val largeImageThresholdMb: Int = 5,
-    val largeVideoThresholdMb: Int = 50,
     val scheduledNotificationsEnabled: Boolean = true
 )
 

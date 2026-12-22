@@ -1,0 +1,50 @@
+# Privacy Guard & Security Shield 3D Emblem + Protective Orbital Halo
+
+shield_outer = [
+    (0.0, 0.95),
+    (0.72, 0.72),
+    (0.68, 0.02),
+    (0.48, -0.52),
+    (0.0, -0.94),
+    (-0.48, -0.52),
+    (-0.68, 0.02),
+    (-0.72, 0.72)
+];
+
+shield_body = extrude2d(shield_outer, -0.14, 0.14)
+    | bevel(top_rim, 0.04, segs=2)
+    | rot(90, 0, 0)
+    | mat("shield_cobalt", color=(0.16, 0.50, 0.98), emissive=(0.06, 0.24, 0.60), metallic=0.45, roughness=0.20);
+
+shield_inner_pts = [
+    (0.0, 0.76),
+    (0.54, 0.56),
+    (0.50, 0.02),
+    (0.36, -0.38),
+    (0.0, -0.72),
+    (-0.36, -0.38),
+    (-0.50, 0.02),
+    (-0.54, 0.56)
+];
+shield_plate = extrude2d(shield_inner_pts, 0.15, 0.22)
+    | bevel(top_rim, 0.02, segs=1)
+    | rot(90, 0, 0)
+    | mat("shield_cyan", color=(0.14, 0.86, 0.98), emissive=(0.14, 0.66, 0.92), metallic=0.28, roughness=0.14);
+
+check_pts = [
+    (-0.28, 0.02),
+    (-0.20, 0.10),
+    (-0.06, -0.04),
+    (0.24, 0.26),
+    (0.32, 0.18),
+    (-0.06, -0.20)
+];
+shield_check = extrude2d(check_pts, 0.23, 0.30)
+    | bevel(top_rim, 0.015, segs=1)
+    | rot(90, 0, 0)
+    | mat("shield_check", color=(0.94, 0.98, 1.0), emissive=(0.45, 0.92, 0.82), metallic=0.2, roughness=0.1);
+
+# Protective Orbital Shield Halo Ring cleanly clearing outer perimeter (R=1.18)
+guard_ring = torus(1.18, 0.018, segs=32)
+    | rot(58, -24, 10)
+    | mat("shield_orbit", color=(0.10, 0.90, 0.72), emissive=(0.18, 0.85, 0.68), metallic=0.35, roughness=0.15);

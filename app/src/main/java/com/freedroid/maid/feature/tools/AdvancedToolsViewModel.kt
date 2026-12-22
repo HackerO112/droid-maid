@@ -64,25 +64,25 @@ class AdvancedToolsViewModel(application: Application) : AndroidViewModel(applic
         .getAllRules()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    init {
-        refreshStatus()
-    }
-
     fun refreshStatus() {
-        val app = getApplication<Application>()
-        val shizukuRunning = ShizukuManager.isRunning()
-        val shizukuPerm = ShizukuManager.hasPermission()
-        val shizukuVer = ShizukuManager.getShizukuVersion()
-        val storagePerm = SafManager.hasAllFilesAccess()
-        val usagePerm = SafManager.hasUsageStatsPermission(app)
-
-        _uiState.value = _uiState.value.copy(
-            isShizukuRunning = shizukuRunning,
-            hasShizukuPermission = shizukuPerm,
-            shizukuVersion = shizukuVer,
-            hasAllFilesAccess = storagePerm,
-            hasUsageStatsAccess = usagePerm
-        )
+        viewModelScope.launch {
+            val status = withContext(Dispatchers.IO) {
+                val app = getApplication<Application>()
+                val shizukuRunning = ShizukuManager.isRunning()
+                val shizukuPerm = ShizukuManager.hasPermission()
+                val shizukuVer = ShizukuManager.getShizukuVersion()
+                val storagePerm = SafManager.hasAllFilesAccess()
+                val usagePerm = SafManager.hasUsageStatsPermission(app)
+                listOf(shizukuRunning, shizukuPerm, shizukuVer, storagePerm, usagePerm)
+            }
+            _uiState.value = _uiState.value.copy(
+                isShizukuRunning = status[0] as Boolean,
+                hasShizukuPermission = status[1] as Boolean,
+                shizukuVersion = status[2] as Int,
+                hasAllFilesAccess = status[3] as Boolean,
+                hasUsageStatsAccess = status[4] as Boolean
+            )
+        }
     }
 
     fun requestShizukuPermission() {
@@ -96,8 +96,9 @@ class AdvancedToolsViewModel(application: Application) : AndroidViewModel(applic
     fun trimCachesViaShizuku() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isShizukuTrimming = true, shizukuTrimResult = null)
-            val result = withContext(Dispatchers.IO) {
-                ShizukuManager.trimAllCaches()
+            val (result, isRunning, hasPerm) = withContext(Dispatchers.IO) {
+                val res = ShizukuManager.trimAllCaches()
+                Triple(res, ShizukuManager.isRunning(), ShizukuManager.hasPermission())
             }
             if (result.isSuccess) {
                 // Log record in database
@@ -119,8 +120,8 @@ class AdvancedToolsViewModel(application: Application) : AndroidViewModel(applic
                 )
             } else {
                 val errorMsg = when {
-                    !ShizukuManager.isRunning() -> "Shizuku is not running on device."
-                    !ShizukuManager.hasPermission() -> "Shizuku permission not authorized."
+                    !isRunning -> "Shizuku is not running on device."
+                    !hasPerm -> "Shizuku permission not authorized."
                     else -> "Cache trim failed. Verify Shizuku service."
                 }
                 _uiState.value = _uiState.value.copy(
@@ -232,16 +233,23 @@ class AdvancedToolsViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    fun dismissBenchmarkError() {
-        _uiState.value = _uiState.value.copy(benchmarkErrorMessage = null)
-    }
-
     fun toggleScheduledScan(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(isScheduledScanEnabled = enabled)
         (getApplication() as DroidMaidApp).setupScheduledScans(
             enabled = enabled,
             intervalDays = _uiState.value.scheduleIntervalDays
         )
+    }
+
+    fun setScheduleIntervalDays(days: Long) {
+        val clamped = days.coerceIn(1L, 30L)
+        _uiState.value = _uiState.value.copy(scheduleIntervalDays = clamped)
+        if (_uiState.value.isScheduledScanEnabled) {
+            (getApplication() as DroidMaidApp).setupScheduledScans(
+                enabled = true,
+                intervalDays = clamped
+            )
+        }
     }
 
     fun addExclusion(pathOrPattern: String, isRegex: Boolean, description: String) {

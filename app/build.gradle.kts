@@ -5,6 +5,20 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val releaseStoreFile = System.getenv("DROID_MAID_KEYSTORE")?.takeIf { it.isNotBlank() } ?: "keystore/release.jks"
+val releaseStorePassword: String? = System.getenv("DROID_MAID_STORE_PASSWORD")
+val releaseKeyAlias = System.getenv("DROID_MAID_KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "droidmaid"
+val releaseKeyPassword: String? = System.getenv("DROID_MAID_KEY_PASSWORD")
+val hasReleaseSigningCredentials = !releaseStorePassword.isNullOrBlank() || !releaseKeyPassword.isNullOrBlank()
+val releaseSigningConfigured = !releaseStorePassword.isNullOrBlank() && !releaseKeyPassword.isNullOrBlank()
+
+if (hasReleaseSigningCredentials && !releaseSigningConfigured) {
+    throw GradleException("Set both DROID_MAID_STORE_PASSWORD and DROID_MAID_KEY_PASSWORD to sign a release")
+}
+if (releaseSigningConfigured && !project.file(releaseStoreFile).isFile) {
+    throw GradleException("DROID_MAID_KEYSTORE does not point to an existing file")
+}
+
 android {
     namespace = "com.freedroid.maid"
     compileSdk = 36
@@ -23,18 +37,23 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = file("keystore/release.jks")
-            storePassword = "freedroid2026"
-            keyAlias = "droidmaid"
-            keyPassword = "freedroid2026"
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword!!
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword!!
+            }
         }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            if (releaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -79,6 +98,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
     implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.0")
 
     // Compose BOM & UI
     val composeBom = platform("androidx.compose:compose-bom:2024.09.03")

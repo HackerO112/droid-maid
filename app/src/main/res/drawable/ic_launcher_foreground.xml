@@ -4,28 +4,28 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Droid head / Shield contour -->
+    <!-- Outer monolithic isometric hexagon -->
     <path
-        android:fillColor="#00B4D8"
-        android:pathData="M34,44 C34,33 43,24 54,24 C65,24 74,33 74,44 L74,50 L34,50 Z" />
-    <!-- Antennas -->
-    <path
-        android:strokeColor="#2EC4B6"
-        android:strokeWidth="2.5"
+        android:fillColor="#00000000"
+        android:strokeColor="#F5F5F7"
+        android:strokeWidth="3.2"
+        android:strokeLineJoin="round"
         android:strokeLineCap="round"
-        android:pathData="M43,26 L36,18 M65,26 L72,18" />
-    <!-- Eyes -->
+        android:pathData="M54,28 L76.5,41 L76.5,67 L54,80 L31.5,67 L31.5,41 Z" />
+    <!-- Top machined facet -->
     <path
-        android:fillColor="#0B0F19"
-        android:pathData="M44,38 A3,3 0 1,0 44,38.01 M64,38 A3,3 0 1,0 64,38.01" />
-    <!-- Broom / Cleaning Sparkle Wings -->
+        android:fillColor="#F5F5F7"
+        android:fillAlpha="0.16"
+        android:pathData="M54,28 L76.5,41 L54,54 L31.5,41 Z" />
+    <!-- Internal isometric cube edges -->
     <path
-        android:fillColor="#2EC4B6"
-        android:pathData="M30,54 L78,54 L72,74 C71,78 67,82 54,84 C41,82 37,78 36,74 Z" />
-    <!-- Broom Bristle Accents -->
-    <path
-        android:strokeColor="#90E0EF"
-        android:strokeWidth="2"
+        android:fillColor="#00000000"
+        android:strokeColor="#F5F5F7"
+        android:strokeWidth="2.8"
         android:strokeLineCap="round"
-        android:pathData="M44,58 L44,76 M54,58 L54,80 M64,58 L64,76" />
+        android:pathData="M54,54 L54,80 M54,54 L76.5,41 M54,54 L31.5,41" />
+    <!-- Center optical aperture jewel -->
+    <path
+        android:fillColor="#F5F5F7"
+        android:pathData="M54,49.5 A4.5,4.5 0 1,1 53.99,49.5 Z" />
 </vector>

@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.3.3-alpha] - 2026-11-21
 
 ### Added
+- **Cleaning History Insights & Log Management**:
+  - Added a **Last 7 Days** activity bar chart on History with proportional bars and today highlighted.
+  - Added one-tap **delete log entry** per record; lifetime total and operation count update immediately.
+- **Faster Cold Start**:
+  - Deferred App Manager, Media Cleanup, Storage Analyzer, Home stats, and Tools status refreshes until their screens need them, avoiding heavy startup scans and duplicate work.
 - **Two-Stage "Fast-Hash" Algorithm for Duplicate Finder (10x–50x Speedup)**:
   - Added `StorageUtils.computePartialHash`: samples the head (16KB) and tail (16KB) in microseconds.
   - Candidate files with matching length are pre-filtered with the 32KB sample hash, eliminating 98% of non-matching collisions before full SHA-256 is ever computed.

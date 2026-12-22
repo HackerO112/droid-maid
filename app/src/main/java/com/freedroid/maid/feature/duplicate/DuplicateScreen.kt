@@ -9,41 +9,35 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -59,19 +53,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.freedroid.maid.core.model.DuplicateFileItem
 import com.freedroid.maid.core.model.DuplicateGroup
 import com.freedroid.maid.core.storage.StorageUtils
-import com.freedroid.maid.core.theme.CoralError
-import com.freedroid.maid.core.theme.CyanAccent
-import com.freedroid.maid.core.theme.GreenSuccess
-import com.freedroid.maid.core.theme.MintAccent
-import com.freedroid.maid.core.theme.ObsidianBorder
-import com.freedroid.maid.core.theme.Slate400
-import com.freedroid.maid.core.theme.Slate800
-import com.freedroid.maid.core.theme.Slate850
-import com.freedroid.maid.core.theme.TealAccent
+import com.freedroid.maid.core.theme.DesignTokens
+import com.freedroid.maid.core.theme.PrismaTheme
+import com.freedroid.maid.ui.components.CosmicBackground
+import com.freedroid.maid.ui.components.CosmicScene
+import com.freedroid.maid.ui.components.SleekCard
+import com.freedroid.maid.ui.components.SleekEmptyState
+import com.freedroid.maid.ui.components.SleekSkeletonList
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -85,72 +76,109 @@ fun DuplicateScreen(
     val uiState by viewModel.uiState.collectAsState()
     var showConfirmDeleteDialog by remember { mutableStateOf(false) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Duplicate Finder", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+    CosmicBackground(scene = CosmicScene.DEFAULT) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            "Duplicate Finder",
+                            fontSize = DesignTokens.Type.title,
+                            fontWeight = FontWeight.Medium,
+                            color = PrismaTheme.colors.textPrimary
                         )
-                    }
-                },
-                actions = {
-                    if (uiState.groups.isNotEmpty()) {
-                        TextButton(onClick = { viewModel.selectAllDuplicates() }) {
-                            Text("Select Duplicates", color = TealAccent, fontWeight = FontWeight.SemiBold)
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = onNavigateBack,
+                            modifier = Modifier.size(DesignTokens.TouchTarget.minSize)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = PrismaTheme.colors.textPrimary
+                            )
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    },
+                    actions = {
+                        if (uiState.groups.isNotEmpty()) {
+                            OutlinedButton(
+                                onClick = { viewModel.selectAllDuplicates() },
+                                shape = DesignTokens.Radius.buttonShape,
+                                modifier = Modifier
+                                    .padding(end = DesignTokens.Spacing.s8)
+                                    .heightIn(min = DesignTokens.TouchTarget.minSize)
+                            ) {
+                                Text(
+                                    "Select Copies",
+                                    color = PrismaTheme.colors.prismTeal,
+                                    fontSize = DesignTokens.Type.label,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 )
-            )
-        },
-        bottomBar = {
-            if (uiState.groups.isNotEmpty() && !uiState.isScanning) {
-                com.freedroid.maid.feature.junk.SurfaceBottomBar(
-                    selectedCount = uiState.selectedCount,
-                    selectedBytes = uiState.selectedBytes,
-                    isCleaning = uiState.isCleaning,
-                    onCleanClick = { showConfirmDeleteDialog = true }
-                )
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            if (uiState.isScanning) {
-                ScanningDuplicatesCard(
-                    progressText = uiState.scanProgressText,
-                    onStop = { viewModel.stopScan() }
-                )
-            } else if (uiState.groups.isEmpty()) {
-                if (uiState.hasScanned) {
-                    NoDuplicatesFoundCard(onScanAgain = { viewModel.startScan() })
-                } else {
-                    EmptyDuplicateCard(onStartScan = { viewModel.startScan() })
+            },
+            bottomBar = {
+                if (uiState.groups.isNotEmpty() && !uiState.isScanning) {
+                    com.freedroid.maid.feature.junk.SurfaceBottomBar(
+                        selectedCount = uiState.selectedCount,
+                        selectedBytes = uiState.selectedBytes,
+                        isCleaning = uiState.isCleaning,
+                        onCleanClick = { showConfirmDeleteDialog = true }
+                    )
                 }
-            }
-
-            LazyColumn(
+            },
+            containerColor = Color.Transparent
+        ) { paddingValues ->
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 80.dp)
+                    .padding(paddingValues)
             ) {
-                items(uiState.groups, key = { it.sha256 }) { group ->
-                    DuplicateGroupCard(
-                        group = group,
-                        onToggleFile = { path -> viewModel.toggleFileSelection(group.sha256, path) }
-                    )
+                when {
+                    uiState.isScanning -> {
+                        ScanningDuplicatesCard(
+                            progressText = uiState.scanProgressText,
+                            onStop = { viewModel.stopScan() }
+                        )
+                        SleekSkeletonList(rowCount = 4)
+                    }
+                    uiState.groups.isEmpty() -> {
+                        SleekEmptyState(
+                            icon = if (uiState.hasScanned) Icons.Default.CheckCircle else Icons.Default.ContentCopy,
+                            message = if (uiState.hasScanned) {
+                                "No exact duplicate files discovered."
+                            } else {
+                                "Finds byte-identical copies via SHA-256."
+                            },
+                            ctaLabel = if (uiState.hasScanned) "Scan Again" else "Scan for Duplicates",
+                            onCtaClick = { viewModel.startScan() },
+                            iconTint = if (uiState.hasScanned) PrismaTheme.colors.prismMint else PrismaTheme.colors.textPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = DesignTokens.Spacing.s16),
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s12),
+                            contentPadding = PaddingValues(
+                                top = DesignTokens.Spacing.s12,
+                                bottom = DesignTokens.Spacing.s32
+                            )
+                        ) {
+                            items(uiState.groups, key = { it.sha256 }) { group ->
+                                DuplicateGroupCard(
+                                    group = group,
+                                    onToggleFile = { path -> viewModel.toggleFileSelection(group.sha256, path) }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -159,10 +187,21 @@ fun DuplicateScreen(
     if (showConfirmDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showConfirmDeleteDialog = false },
-            title = { Text("Confirm Duplicate Deletion", fontWeight = FontWeight.Bold) },
+            shape = DesignTokens.Radius.cardShape,
+            containerColor = PrismaTheme.colors.surfaceCard,
+            title = {
+                Text(
+                    "Confirm Duplicate Deletion",
+                    fontSize = DesignTokens.Type.title,
+                    fontWeight = FontWeight.Medium,
+                    color = PrismaTheme.colors.textPrimary
+                )
+            },
             text = {
                 Text(
-                    "Are you sure you want to permanently delete ${uiState.selectedCount} duplicate files (${StorageUtils.formatBytes(uiState.selectedBytes)})?\n\nThe recommended original copy of each file will be safely kept."
+                    "Permanently delete ${uiState.selectedCount} duplicate copies (${StorageUtils.formatBytes(uiState.selectedBytes)})? Original copies stay safe.",
+                    fontSize = DesignTokens.Type.body,
+                    color = PrismaTheme.colors.textSecondary
                 )
             },
             confirmButton = {
@@ -171,14 +210,20 @@ fun DuplicateScreen(
                         showConfirmDeleteDialog = false
                         viewModel.cleanSelected()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = CoralError)
+                    shape = DesignTokens.Radius.buttonShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = PrismaTheme.colors.prismCoral, contentColor = PrismaTheme.colors.ctaInk),
+                    modifier = Modifier.heightIn(min = DesignTokens.TouchTarget.minSize)
                 ) {
-                    Text("Delete Duplicates")
+                    Text("Delete Duplicates", fontSize = DesignTokens.Type.body, fontWeight = FontWeight.Medium)
                 }
             },
             dismissButton = {
-                OutlinedButton(onClick = { showConfirmDeleteDialog = false }) {
-                    Text("Cancel")
+                OutlinedButton(
+                    onClick = { showConfirmDeleteDialog = false },
+                    shape = DesignTokens.Radius.buttonShape,
+                    modifier = Modifier.heightIn(min = DesignTokens.TouchTarget.minSize)
+                ) {
+                    Text("Cancel", color = PrismaTheme.colors.textSecondary, fontSize = DesignTokens.Type.body)
                 }
             }
         )
@@ -187,34 +232,47 @@ fun DuplicateScreen(
     uiState.cleaningResult?.let { result ->
         AlertDialog(
             onDismissRequest = { viewModel.dismissResult() },
+            shape = DesignTokens.Radius.cardShape,
+            containerColor = PrismaTheme.colors.surfaceCard,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = if (result.failedDeletions == 0) Icons.Default.CheckCircle else Icons.Default.Info,
                         contentDescription = null,
-                        tint = if (result.failedDeletions == 0) GreenSuccess else CoralError
+                        tint = if (result.failedDeletions == 0) PrismaTheme.colors.prismMint else PrismaTheme.colors.prismCoral
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Duplicates Removed", fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.width(DesignTokens.Spacing.s8))
+                    Text(
+                        "Duplicates Removed",
+                        fontSize = DesignTokens.Type.title,
+                        fontWeight = FontWeight.Medium,
+                        color = PrismaTheme.colors.textPrimary
+                    )
                 }
             },
             text = {
-                Column {
-                    Text("Removed ${result.successfulDeletions} redundant copies.")
-                    Spacer(modifier = Modifier.height(4.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s4)) {
                     Text(
-                        "Space reclaimed: ${StorageUtils.formatBytes(result.bytesFreed)}",
-                        fontWeight = FontWeight.Bold,
-                        color = TealAccent
+                        "Removed ${result.successfulDeletions} copies.",
+                        fontSize = DesignTokens.Type.body,
+                        color = PrismaTheme.colors.textSecondary
+                    )
+                    Text(
+                        "Reclaimed: ${StorageUtils.formatBytes(result.bytesFreed)}",
+                        fontSize = DesignTokens.Type.body,
+                        fontWeight = FontWeight.Medium,
+                        color = PrismaTheme.colors.prismTeal
                     )
                 }
             },
             confirmButton = {
                 Button(
                     onClick = { viewModel.dismissResult() },
-                    colors = ButtonDefaults.buttonColors(containerColor = TealAccent)
+                    shape = DesignTokens.Radius.buttonShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = PrismaTheme.colors.textPrimary, contentColor = PrismaTheme.colors.ctaInk),
+                    modifier = Modifier.heightIn(min = DesignTokens.TouchTarget.minSize)
                 ) {
-                    Text("Done", color = MaterialTheme.colorScheme.background)
+                    Text("Done", fontSize = DesignTokens.Type.body)
                 }
             }
         )
@@ -226,182 +284,48 @@ fun ScanningDuplicatesCard(
     progressText: String,
     onStop: () -> Unit
 ) {
-    Card(
+    SleekCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
-            .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
-        colors = CardDefaults.cardColors(containerColor = Slate850),
-        shape = RoundedCornerShape(20.dp)
+            .padding(DesignTokens.Spacing.s16)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Analyzing Files...",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = TealAccent
-                    )
-                    Text(
-                        text = progressText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Slate400,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                IconButton(onClick = onStop) {
-                    Icon(
-                        imageVector = Icons.Default.Stop,
-                        contentDescription = "Stop",
-                        tint = CoralError
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            LinearProgressIndicator(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp)),
-                color = TealAccent,
-                trackColor = Slate800
-            )
-        }
-    }
-}
-
-@Composable
-fun NoDuplicatesFoundCard(onScanAgain: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape)
-                    .background(Slate850),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    modifier = Modifier.size(44.dp),
-                    tint = TealAccent
-                )
-            }
-            Spacer(modifier = Modifier.height(18.dp))
-            Text(
-                text = "NO Duplicate Files Found",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "All files across your storage are unique! No redundant copies or duplicate content was discovered.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Slate400,
-                modifier = Modifier.padding(horizontal = 24.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(TealAccent.copy(alpha = 0.12f))
-                    .border(0.5.dp, TealAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Exact SHA-256 Analysis Complete",
-                    color = TealAccent,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
+                    text = "Analyzing Files...",
+                    fontSize = DesignTokens.Type.title,
+                    fontWeight = FontWeight.Medium,
+                    color = PrismaTheme.colors.prismTeal
+                )
+                Text(
+                    text = progressText,
+                    fontSize = DesignTokens.Type.label,
+                    fontWeight = FontWeight.Medium,
+                    color = PrismaTheme.colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.height(20.dp))
-            Button(
-                onClick = onScanAgain,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = TealAccent,
-                    contentColor = MaterialTheme.colorScheme.background
-                ),
-                shape = RoundedCornerShape(14.dp)
+            IconButton(
+                onClick = onStop,
+                modifier = Modifier.size(DesignTokens.TouchTarget.minSize)
             ) {
-                Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Scan Again", fontWeight = FontWeight.Bold)
+                Icon(Icons.Default.Close, contentDescription = "Stop", tint = PrismaTheme.colors.prismCoral)
             }
         }
-    }
-}
-
-@Composable
-fun EmptyDuplicateCard(onStartScan: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape)
-                    .background(Slate850),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ContentCopy,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    tint = Color(0xFFFFB703)
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "Find Exact File Duplicates",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Uses a staged algorithm: size filtering followed by SHA-256 chunked hashing. Guarantees 100% exact duplicate matches.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Slate400,
-                modifier = Modifier.padding(horizontal = 24.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-            Button(
-                onClick = onStartScan,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = TealAccent,
-                    contentColor = MaterialTheme.colorScheme.background
-                ),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Scan for Duplicates", fontWeight = FontWeight.Bold)
-            }
-        }
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.s8))
+        LinearProgressIndicator(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(DesignTokens.Radius.cardShape),
+            color = PrismaTheme.colors.prismTeal,
+            trackColor = PrismaTheme.colors.surfaceSubtle
+        )
     }
 }
 
@@ -410,54 +334,50 @@ fun DuplicateGroupCard(
     group: DuplicateGroup,
     onToggleFile: (String) -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, ObsidianBorder, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Slate850)
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "Hash: ${group.sha256.take(12)}...",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Slate400
-                    )
-                    Text(
-                        text = "${group.files.size} identical copies · ${StorageUtils.formatBytes(group.fileSize)} each",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(CoralError.copy(alpha = 0.15f))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "${StorageUtils.formatBytes(group.wastedBytes)} wasted",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = CoralError
-                    )
-                }
+    SleekCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "SHA-256: ${group.sha256.take(12)}...",
+                    fontSize = DesignTokens.Type.label,
+                    fontWeight = FontWeight.Medium,
+                    color = PrismaTheme.colors.textSecondary
+                )
+                Text(
+                    text = "${group.files.size} copies • ${StorageUtils.formatBytes(group.fileSize)}",
+                    fontSize = DesignTokens.Type.body,
+                    fontWeight = FontWeight.Medium,
+                    color = PrismaTheme.colors.textPrimary
+                )
             }
+            Box(
+                modifier = Modifier
+                    .clip(DesignTokens.Radius.chipShape)
+                    .background(PrismaTheme.colors.surfaceSubtle)
+                    .border(1.dp, PrismaTheme.colors.prismCoral, DesignTokens.Radius.chipShape)
+                    .padding(horizontal = DesignTokens.Spacing.s8, vertical = DesignTokens.Spacing.s4)
+            ) {
+                Text(
+                    text = "${StorageUtils.formatBytes(group.wastedBytes)} extra",
+                    fontSize = DesignTokens.Type.label,
+                    fontWeight = FontWeight.Medium,
+                    color = PrismaTheme.colors.prismCoral
+                )
+            }
+        }
 
-            Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.s12))
 
+        Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s8)) {
             group.files.forEach { file ->
                 DuplicateFileRow(
                     file = file,
                     onToggle = { onToggleFile(file.path) }
                 )
-                Spacer(modifier = Modifier.height(6.dp))
             }
         }
     }
@@ -468,68 +388,68 @@ fun DuplicateFileRow(
     file: DuplicateFileItem,
     onToggle: () -> Unit
 ) {
-    val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-    Card(
+    val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .border(0.5.dp, ObsidianBorder, RoundedCornerShape(10.dp)),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = Slate800)
+            .defaultMinSize(minHeight = DesignTokens.TouchTarget.minSize)
+            .clip(DesignTokens.Radius.cardShape)
+            .background(PrismaTheme.colors.surfaceSubtle)
+            .border(1.dp, PrismaTheme.colors.borderHair, DesignTokens.Radius.cardShape)
+            .clickable(onClick = onToggle)
+            .padding(horizontal = DesignTokens.Spacing.s8, vertical = DesignTokens.Spacing.s8),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(
-                checked = file.isSelectedForDeletion,
-                onCheckedChange = { onToggle() },
-                colors = CheckboxDefaults.colors(
-                    checkedColor = TealAccent,
-                    checkmarkColor = MaterialTheme.colorScheme.background
-                )
+        Checkbox(
+            checked = file.isSelectedForDeletion,
+            onCheckedChange = { onToggle() },
+            colors = CheckboxDefaults.colors(
+                checkedColor = PrismaTheme.colors.textPrimary,
+                checkmarkColor = PrismaTheme.colors.ctaInk,
+                uncheckedColor = PrismaTheme.colors.textMuted
+            ),
+            modifier = Modifier.defaultMinSize(
+                minWidth = DesignTokens.TouchTarget.minSize,
+                minHeight = DesignTokens.TouchTarget.minSize
             )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable { onToggle() }
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = file.name,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    if (file.isOriginalRecommendation) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(TealAccent.copy(alpha = 0.2f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "Keep (Original)",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TealAccent,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = file.name,
+                    fontSize = DesignTokens.Type.body,
+                    fontWeight = FontWeight.Medium,
+                    color = PrismaTheme.colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (file.isOriginalRecommendation) {
+                    Spacer(modifier = Modifier.width(DesignTokens.Spacing.s8))
+                    Box(
+                        modifier = Modifier
+                            .clip(DesignTokens.Radius.chipShape)
+                            .background(PrismaTheme.colors.surfaceCard)
+                            .border(1.dp, PrismaTheme.colors.prismMint, DesignTokens.Radius.chipShape)
+                            .padding(horizontal = DesignTokens.Spacing.s8, vertical = DesignTokens.Spacing.s4)
+                    ) {
+                        Text(
+                            text = "Keep",
+                            fontSize = DesignTokens.Type.label,
+                            color = PrismaTheme.colors.prismMint,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
                 }
-                Text(
-                    text = "${file.path} · ${dateFormat.format(Date(file.lastModified))}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Slate400,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
+            Text(
+                text = "${file.path} • ${dateFormat.format(Date(file.lastModified))}",
+                fontSize = DesignTokens.Type.label,
+                fontWeight = FontWeight.Medium,
+                color = PrismaTheme.colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

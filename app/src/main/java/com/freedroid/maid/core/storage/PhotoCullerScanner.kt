@@ -91,12 +91,4 @@ class PhotoCullerScanner(private val context: Context) {
             photos = items
         )
     }
-
-    fun deleteBurstPhoto(item: BurstPhotoItem): Boolean {
-        return try {
-            item.file.delete()
-        } catch (_: Exception) {
-            false
-        }
-    }
 }

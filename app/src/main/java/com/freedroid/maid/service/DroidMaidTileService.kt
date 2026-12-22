@@ -19,10 +19,10 @@ class DroidMaidTileService : TileService() {
         super.onStartListening()
         val tile = qsTile ?: return
         val stats = StorageUtils.getStorageStats(applicationContext)
-        val freeStr = StorageUtils.formatBytes(stats.freeBytes)
+        val freeStr = if (stats.totalBytes > 0L) "${StorageUtils.formatBytes(stats.freeBytes)} Free" else "Unavailable"
         tile.state = Tile.STATE_ACTIVE
         tile.label = "Droid Maid"
-        tile.subtitle = "$freeStr Free"
+        tile.subtitle = freeStr
         tile.updateTile()
     }
 

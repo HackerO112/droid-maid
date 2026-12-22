@@ -1,0 +1,68 @@
+# DroidMaid Companion 3D Bot — Cohesive Compact Cyber Maid Bot (Zero Intersections)
+
+# Torso Chassis (z = [-0.66, -0.02])
+torso = cone(0.44, 0.34, 0.64, segs=20)
+    | bevel(top_rim, 0.04)
+    | smooth(angle=42)
+    | move(0, 0, -0.34)
+    | mat("bot_alloy", color=(0.86, 0.92, 0.98), metallic=0.35, roughness=0.20, emissive=(0.06, 0.12, 0.24));
+
+# Glowing Cyan Neck Collar Connector (z = [-0.015, 0.055])
+neck_collar = torus(0.24, 0.032, segs=20)
+    | smooth(angle=45)
+    | move(0, 0, 0.02)
+    | mat("bot_glow", color=(0.12, 0.88, 0.98), emissive=(0.20, 0.82, 0.98), roughness=0.10);
+
+# Chest Core Badge cleanly proud of torso front (-Y)
+chest_core = torus(0.12, 0.026, segs=20)
+    | smooth(angle=45)
+    | rot(90, 0, 0)
+    | move(0, -0.43, -0.30)
+    | mat("bot_glow");
+
+# Rounded Head Dome (z = [0.06, 0.56])
+head = box(0.72, 0.52, 0.50)
+    | bevel(all, 0.11)
+    | smooth(angle=42)
+    | move(0, 0, 0.31)
+    | mat("bot_alloy");
+
+# Left & Right Compact Rounded Pods (Arms)
+arm_l = cyl(0.08, 0.36, segs=12)
+    | smooth(angle=42)
+    | move(-0.52, 0, -0.32)
+    | mat("bot_cobalt", color=(0.24, 0.54, 0.98), emissive=(0.06, 0.22, 0.55), metallic=0.4, roughness=0.2);
+arm_r = cyl(0.08, 0.36, segs=12)
+    | smooth(angle=42)
+    | move( 0.52, 0, -0.32)
+    | mat("bot_cobalt");
+
+# Dark Glossy Visor Faceplate in front of head
+visor = box(0.52, 0.04, 0.22)
+    | bevel(all, 0.015)
+    | smooth(angle=35)
+    | move(0, -0.29, 0.31)
+    | mat("bot_visor", color=(0.06, 0.08, 0.16), metallic=0.75, roughness=0.08);
+
+# Glowing Cyan LED Eyes
+_eye = sphere(0.045) | decimate(ratio=0.35) | smooth(angle=50) | mat("bot_glow");
+eye_l = _eye | move(-0.13, -0.365, 0.32);
+eye_r = _eye | move( 0.13, -0.365, 0.32);
+
+# Dual Telemetry Antennae + Glowing Tips
+ant_l = cyl(0.022, 0.16, segs=10)
+    | smooth(angle=42)
+    | move(0, 0, 0.08)
+    | rot(0, -14, 0)
+    | move(-0.19, 0, 0.57)
+    | mat("bot_cobalt");
+ant_r = cyl(0.022, 0.16, segs=10)
+    | smooth(angle=42)
+    | move(0, 0, 0.08)
+    | rot(0, 14, 0)
+    | move( 0.19, 0, 0.57)
+    | mat("bot_cobalt");
+
+_tip = sphere(0.045) | decimate(ratio=0.35) | smooth(angle=50) | mat("bot_glow");
+tip_l = _tip | move(-0.24, 0, 0.79);
+tip_r = _tip | move( 0.24, 0, 0.79);

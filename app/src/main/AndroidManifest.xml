@@ -90,7 +90,7 @@
         <!-- Safe File Sharing Provider for Exported Reports -->
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.freedroid.maid.fileprovider"
+            android:authorities="${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
@@ -101,7 +101,7 @@
         <!-- Shizuku Client Provider Initialization -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="com.freedroid.maid.shizuku"
+            android:authorities="${applicationId}.shizuku"
             android:multiprocess="false"
             android:enabled="true"
             android:exported="true"

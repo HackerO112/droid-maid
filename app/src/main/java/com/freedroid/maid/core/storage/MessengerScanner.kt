@@ -142,12 +142,4 @@ class MessengerScanner(private val context: Context) {
 
         emit(results.sortedByDescending { it.size })
     }.flowOn(Dispatchers.IO)
-
-    fun deleteItem(item: MessengerMediaItem): Boolean {
-        return try {
-            item.file.delete()
-        } catch (_: Exception) {
-            false
-        }
-    }
 }

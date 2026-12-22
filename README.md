@@ -1,27 +1,36 @@
-# Droid Maid
+<div align="center">
 
-> **Clean, Open, Autonomous Android System & Storage Management**
+# 🧹 Droid Maid
+
+### Open-source Android storage tools, built with privacy in mind
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2026--36)-teal.svg)](#requirements)
-[![Language](https://img.shields.io/badge/Kotlin-2.0.20-purple.svg)](#tech-stack)
-[![UI](https://img.shields.io/badge/Jetpack%20Compose-Material%203-emerald.svg)](#user-interface)
+[![Platform](https://img.shields.io/badge/Android-8.0%2B%20%7C%20API%2026%E2%80%9336-3DDC84?logo=android&logoColor=white)](#installation--artifacts)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.20-7F52FF?logo=kotlin&logoColor=white)](#tech-stack)
+[![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](#tech-stack)
 
-**Droid Maid** is a free, privacy-first, open-source Android maintenance and storage manager. Designed to serve as a modern alternative to proprietary or subscription-locked cleaning tools, Droid Maid operates with 100% on-device transparency, zero cloud telemetry, no advertisements, and zero artificial premium restrictions.
+**Scan, understand, and manage storage on your device. No ads. No cloud telemetry.**
+
+</div>
 
 ---
 
-## Key Highlights
+Droid Maid is a free, open-source Android storage and maintenance toolkit. It focuses on on-device operations, understandable results, and giving you control over what gets removed. Standard cleaning features do not require root or Shizuku.
+
+---
+
+## ✨ Highlights
 
 - **Real Filesystem Operations**: No simulated animations or mock cleaners. Every byte freed is verified directly against Android filesystem APIs.
 - **Privacy By Design**: 100% offline. Scans, hashes, and files remain strictly on your device.
 - **Low-Memory Optimization**: Tailored to run smoothly on 3 GB RAM devices (such as the Unisoc T603 Redmi A3x) using bounded-memory coroutines and chunked streaming SHA-256 computation.
 - **Shizuku Support (Optional)**: Seamlessly integrates with Shizuku for elevated system capabilities when available, but never requires root or Shizuku for standard cleaning.
 - **Safety Guarantee**: Transparent deletion confirmation dialogs displaying exact item counts and byte values. Personal user directories and unique files are protected from accidental deletion.
+- **Fast Cold Start**: Heavy screens (Apps, Media Cleanup, Storage Analyzer) load on demand instead of blocking launch.
 
 ---
 
-## Core Modules
+## 🧰 What you can do
 
 ### 1. Home Dashboard
 - Live internal and external storage usage metrics via `StatFs` and `StorageStatsManager`.
@@ -57,24 +66,32 @@
 - Identification of large images (>5 MB), large videos (>50 MB), screenshots, and old downloads (>30 days).
 - Built-in safe image compressor: adjust compression quality (50%–95%) with before/after size savings and automatic backup of original photos.
 
-### 7. Advanced Tools & Settings
+### 7. Cleaning History
+- Lifetime reclaimed storage total with a **Last 7 Days** activity bar chart (today highlighted).
+- Per-record cleaning log with one-tap delete.
+- Export and native share of the cleaning history report.
+
+### 8. Advanced Tools & Settings
 - Shizuku service status, permission authorization, and binder status checking.
+- Per-app dexopt status and explicitly confirmed `speed` compilation; no force flag or automatic bulk compilation.
+- Dangerous runtime-permission grant/revoke through Shizuku with confirmation per change; special permissions remain in Android Settings.
 - System permissions audit (All Files Access, Usage Stats, Notifications).
 - Custom exclusions manager and custom scanning rules editor.
 - Automated weekly scan scheduling via `WorkManager`.
 
 ---
 
-## Installation & Artifacts
+## 🔐 Release signing
 
-Pre-built binaries are generated in the `release/` directory:
-- [Droid-Maid-v0.1.0-alpha.apk](file:///home/nothing/Projects/Droid_Maid/release/Droid-Maid-v0.1.0-alpha.apk) (Signed Release APK)
-- [Droid-Maid-v0.1.0-alpha-debug.apk](file:///home/nothing/Projects/Droid_Maid/release/Droid-Maid-v0.1.0-alpha-debug.apk) (Debug APK)
-- [SHA256SUMS.txt](file:///home/nothing/Projects/Droid_Maid/release/SHA256SUMS.txt)
+Release signing credentials are read from `DROID_MAID_STORE_PASSWORD` and `DROID_MAID_KEY_PASSWORD`; `DROID_MAID_KEYSTORE` and `DROID_MAID_KEY_ALIAS` can override the default local keystore path and alias. Without the password variables, release artifacts are unsigned. Keep the keystore and credentials out of source control. A signing key whose password has been exposed must not be treated as private; plan any rotation around Android's app-signing/update requirements.
+
+## 📲 Installation & Artifacts
+
+Build a debug APK locally with `./gradlew assembleDebug`. Release artifacts in `release/` are optional build outputs; follow the signing instructions above before creating a signed release.
 
 ---
 
-## Tech Stack
+## 🛠️ Tech Stack
 
 - **Kotlin**: 2.0.20
 - **Jetpack Compose**: BOM 2024.09.03 with Material 3 design system
@@ -88,7 +105,7 @@ Pre-built binaries are generated in the `release/` directory:
 
 ---
 
-## License
+## 📄 License
 
 Droid Maid is licensed under the [GNU General Public License v3.0](LICENSE).
 Developed by **FreeDroid Studio**.

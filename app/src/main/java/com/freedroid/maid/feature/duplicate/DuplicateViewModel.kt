@@ -9,7 +9,6 @@ import com.freedroid.maid.core.database.CleaningRecordEntity
 import com.freedroid.maid.core.model.CleaningResult
 import com.freedroid.maid.core.model.DuplicateFileItem
 import com.freedroid.maid.core.model.DuplicateGroup
-import com.freedroid.maid.core.model.FileCategory
 import com.freedroid.maid.core.storage.SafManager
 import com.freedroid.maid.core.storage.StorageUtils
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +29,6 @@ data class DuplicateUiState(
     val scanProgressText: String = "",
     val filesExaminedCount: Int = 0,
     val candidatesCount: Int = 0,
-    val selectedCategoryFilter: FileCategory? = null,
     val cleaningResult: CleaningResult? = null
 ) {
     val totalWastedBytes: Long
@@ -220,16 +218,6 @@ class DuplicateViewModel(application: Application) : AndroidViewModel(applicatio
         val updated = _uiState.value.groups.map { group ->
             val newFiles = group.files.map { file ->
                 file.copy(isSelectedForDeletion = !file.isOriginalRecommendation)
-            }
-            group.copy(files = newFiles)
-        }
-        _uiState.value = _uiState.value.copy(groups = updated)
-    }
-
-    fun deselectAll() {
-        val updated = _uiState.value.groups.map { group ->
-            val newFiles = group.files.map { file ->
-                file.copy(isSelectedForDeletion = false)
             }
             group.copy(files = newFiles)
         }

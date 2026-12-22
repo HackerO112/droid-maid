@@ -1,7 +1,7 @@
 <resources>
-    <color name="primary_teal">#2EC4B6</color>
-    <color name="primary_cyan">#00B4D8</color>
-    <color name="dark_background">#0B0F19</color>
-    <color name="dark_surface">#151D2A</color>
-    <color name="dark_surface_variant">#1E293B</color>
+    <color name="primary_teal">#F5F5F7</color>
+    <color name="primary_cyan">#D4D4DA</color>
+    <color name="dark_background">#000000</color>
+    <color name="dark_surface">#111114</color>
+    <color name="dark_surface_variant">#19191E</color>
 </resources>

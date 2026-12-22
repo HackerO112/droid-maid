@@ -58,10 +58,6 @@ class MediaCleanupViewModel(application: Application) : AndroidViewModel(applica
 
     private var loadJob: Job? = null
 
-    init {
-        loadMedia()
-    }
-
     fun setTab(type: MediaCleanupType) {
         _uiState.value = _uiState.value.copy(selectedTab = type)
     }

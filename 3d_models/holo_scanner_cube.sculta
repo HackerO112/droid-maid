@@ -1,0 +1,52 @@
+# Holographic Scanner Cube — Translucent Faceted Cube Frame + Luminous Inner Core + Dual Orbital Rings
+
+# Luminous Inner Diamond-Chamfered Core Crystal
+core_crystal = box(0.56, 0.56, 0.56)
+    | bevel(all, 0.06)
+    | mat("scanner_core", color=(0.35, 0.85, 1.0), emissive=(0.22, 0.68, 1.0), alpha=0.88, metallic=0.2, roughness=0.08);
+
+# Outer Translucent Cage Frame (12 separated cyan struts framing cube radius +-0.52 with clear bevel gap)
+_bar_x = box(0.84, 0.045, 0.045) | mat("scanner_frame", color=(0.18, 0.88, 1.0), emissive=(0.25, 0.82, 1.0), roughness=0.06);
+_bar_y = box(0.045, 0.84, 0.045) | mat("scanner_frame");
+_bar_z = box(0.045, 0.045, 0.84) | mat("scanner_frame");
+
+d = 0.52;
+fx1 = _bar_x | move(0, -d, -d);
+fx2 = _bar_x | move(0,  d, -d);
+fx3 = _bar_x | move(0, -d,  d);
+fx4 = _bar_x | move(0,  d,  d);
+
+fy1 = _bar_y | move(-d, 0, -d);
+fy2 = _bar_y | move( d, 0, -d);
+fy3 = _bar_y | move(-d, 0,  d);
+fy4 = _bar_y | move( d, 0,  d);
+
+fz1 = _bar_z | move(-d, -d, 0);
+fz2 = _bar_z | move( d, -d, 0);
+fz3 = _bar_z | move(-d,  d, 0);
+fz4 = _bar_z | move( d,  d, 0);
+
+# 8 Glowing Corner Beacon Nodes (clean gap between strut ends at +-0.42 and node radius 0.055 at +-0.52)
+_beacon = sphere(0.052) | decimate(ratio=0.35) | smooth(angle=50)
+    | mat("scanner_nodes", color=(0.75, 0.98, 1.0), emissive=(0.65, 0.95, 1.0), roughness=0.04);
+
+n_flb = _beacon | move(-d, -d, -d);
+n_frb = _beacon | move( d, -d, -d);
+n_blb = _beacon | move(-d,  d, -d);
+n_brb = _beacon | move( d,  d, -d);
+n_flt = _beacon | move(-d, -d,  d);
+n_frt = _beacon | move( d, -d,  d);
+n_blt = _beacon | move(-d,  d,  d);
+n_brt = _beacon | move( d,  d,  d);
+
+# Outer Orbital Gimbal Ring 1 (R=1.36)
+orbit_ring_outer = torus(1.36, 0.024, segs=32)
+    | smooth(angle=45)
+    | rot(64, 18, 0)
+    | mat("orbit_outer", color=(0.13, 0.86, 0.98), emissive=(0.18, 0.78, 0.98), metallic=0.35, roughness=0.14);
+
+# Inner Orbital Gimbal Ring 2 (R=1.12)
+orbit_ring_inner = torus(1.12, 0.018, segs=28)
+    | smooth(angle=45)
+    | rot(-52, 28, 12)
+    | mat("orbit_inner", color=(0.38, 0.52, 0.98), emissive=(0.24, 0.42, 0.96), metallic=0.35, roughness=0.18);

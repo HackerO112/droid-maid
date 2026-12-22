@@ -1,0 +1,40 @@
+# Cleanup Complete 3D Orbital Checkmark Badge — Vertical Framing Halo + 3D Checkmark + Tilted Orbits
+
+# Main Vertical Circular Halo Ring (facing front -Y plane via rot(90, 0, 0))
+halo_ring = torus(0.76, 0.068, segs=32)
+    | smooth(angle=45)
+    | rot(90, 0, 0)
+    | mat("badge_ring", color=(0.22, 0.74, 0.98), emissive=(0.16, 0.64, 0.96), metallic=0.4, roughness=0.15);
+
+# 3D Sculpted Checkmark in center (clear inside R=0.692 bore)
+check_pts = [
+    (-0.34, 0.02),
+    (-0.24, 0.12),
+    (-0.08, -0.04),
+    (0.26, 0.30),
+    (0.36, 0.20),
+    (-0.08, -0.22)
+];
+check_badge = extrude2d(check_pts, -0.07, 0.07)
+    | bevel(top_rim, 0.016, segs=1)
+    | smooth(angle=32)
+    | rot(90, 0, 0)
+    | mat("badge_check", color=(0.90, 0.98, 1.0), emissive=(0.42, 0.90, 1.0), metallic=0.25, roughness=0.12);
+
+# Outer Elliptical Orbital Ring
+orbit_outer = torus(1.24, 0.022, segs=32)
+    | smooth(angle=45)
+    | rot(62, -22, 8)
+    | mat("orbit_glow", color=(0.08, 0.86, 0.96), emissive=(0.12, 0.76, 0.98), metallic=0.3, roughness=0.15);
+
+# Counter-tilted Secondary Orbital Ring
+orbit_inner = torus(1.02, 0.016, segs=28)
+    | smooth(angle=45)
+    | rot(-54, 26, -12)
+    | mat("orbit_indigo", color=(0.45, 0.52, 0.98), emissive=(0.26, 0.40, 0.94), metallic=0.3, roughness=0.18);
+
+# Orbiting Satellite Nodes cleanly clear of outer ring
+sat_a = sphere(0.055) | decimate(ratio=0.35) | smooth(angle=50) | move(1.32, 0.12, 0.25)
+    | mat("sat_node", color=(0.75, 0.98, 1.0), emissive=(0.65, 0.95, 1.0), roughness=0.05);
+sat_b = sphere(0.045) | decimate(ratio=0.35) | smooth(angle=50) | move(-1.30, -0.18, -0.22)
+    | mat("sat_node");

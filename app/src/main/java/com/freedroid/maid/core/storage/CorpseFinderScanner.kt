@@ -13,29 +13,6 @@ import java.util.UUID
 
 class CorpseFinderScanner(private val context: Context) {
 
-    // Standard Android system and user data directories that must NEVER be flagged as corpses
-    private val protectedWhitelist = setOf(
-        "dcim", "pictures", "music", "movies", "download", "downloads",
-        "documents", "podcasts", "ringtones", "alarms", "notifications",
-        "audiobooks", "recordings", "droidmaid", ".android_secure", "lost.dir",
-        "system volume information", "backups", "miui", "android", "fonts"
-    )
-
-    // Known mapping from common folder names to their package identifiers
-    private val wellKnownAppFolderMap = mapOf(
-        "whatsapp" to "com.whatsapp",
-        "telegram" to "org.telegram.messenger",
-        ".estrongs" to "com.estrongs.android.pop",
-        "esfileexplorer" to "com.estrongs.android.pop",
-        "facebook" to "com.facebook.katana",
-        "instagram" to "com.instagram.android",
-        "snapchat" to "com.snapchat.android",
-        "twitter" to "com.twitter.android",
-        "spotify" to "com.spotify.music",
-        "duolingo" to "com.duolingo",
-        "viber" to "com.viber.voip",
-        "tiktok" to "com.zhiliaoapp.musically"
-    )
 
     fun scanOrphanedResidues(): Flow<List<CorpseItem>> = flow {
         val pm = context.packageManager
@@ -98,49 +75,9 @@ class CorpseFinderScanner(private val context: Context) {
             }
         }
 
-        // 3. Scan root external storage /sdcard/ for orphaned app packages or well-known app folders
-        externalStorage.listFiles()?.forEach { rootFolder ->
-            if (rootFolder.isDirectory) {
-                val folderName = rootFolder.name.lowercase(Locale.ROOT)
-                if (!protectedWhitelist.contains(folderName)) {
-                    // Check if it's an explicit package name folder (e.g. com.tencent.ig)
-                    val isPackageName = isPackageNameFormat(folderName)
-                    val mappedPkg = wellKnownAppFolderMap[folderName]
-
-                    val suspectedPkg = when {
-                        isPackageName -> folderName
-                        mappedPkg != null -> mappedPkg
-                        else -> null
-                    }
-
-                    if (suspectedPkg != null && !installedPackages.contains(suspectedPkg)) {
-                        val (size, count) = getDirectoryMetrics(rootFolder)
-                        if (size > 0 || count > 0) {
-                            results.add(
-                                CorpseItem(
-                                    id = UUID.randomUUID().toString(),
-                                    name = rootFolder.name,
-                                    path = rootFolder.absolutePath,
-                                    size = size,
-                                    fileCount = count,
-                                    suspectedPackage = suspectedPkg,
-                                    lastModified = rootFolder.lastModified()
-                                )
-                            )
-                            emit(results.toList())
-                        }
-                    }
-                }
-            }
-        }
 
         emit(results.sortedByDescending { it.size })
     }.flowOn(Dispatchers.IO)
-
-    private fun isPackageNameFormat(name: String): Boolean {
-        val parts = name.split(".")
-        return parts.size >= 2 && (parts[0] in listOf("com", "org", "net", "io", "ru", "de", "cn", "jp", "uk"))
-    }
 
     private fun getDirectoryMetrics(dir: File): Pair<Long, Int> {
         var size = 0L
@@ -157,10 +94,35 @@ class CorpseFinderScanner(private val context: Context) {
     }
 
     fun deleteCorpse(corpse: CorpseItem): Boolean {
+        val externalStorage = Environment.getExternalStorageDirectory() ?: return false
+        if (!isSafeCorpsePath(corpse, externalStorage)) return false
         return try {
             corpse.file.deleteRecursively()
         } catch (_: Exception) {
             false
         }
+    }
+}
+
+private fun isPackageNameFormat(name: String): Boolean {
+    val parts = name.split(".")
+    return parts.size >= 2 && parts[0] in setOf("com", "org", "net", "io", "ru", "de", "cn", "jp", "uk")
+}
+
+internal fun isSafeCorpsePath(corpse: CorpseItem, storageRoot: File): Boolean {
+    if (!corpse.isSelected) return false
+    return try {
+        val root = storageRoot.canonicalFile
+        val target = corpse.file.canonicalFile
+        val parent = target.parentFile ?: return false
+        val allowedParents = setOf(
+            File(root, "Android/media").canonicalFile,
+            File(root, "Android/obb").canonicalFile
+        )
+        target.isDirectory && parent in allowedParents &&
+            target.name.equals(corpse.suspectedPackage, ignoreCase = true) &&
+            isPackageNameFormat(target.name.lowercase(Locale.ROOT))
+    } catch (_: Exception) {
+        false
     }
 }

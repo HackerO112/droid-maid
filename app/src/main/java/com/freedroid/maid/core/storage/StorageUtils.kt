@@ -66,12 +66,8 @@ object StorageUtils {
                 documentsBytes = docBytes,
                 otherBytes = other
             )
-        } catch (e: Exception) {
-            StorageStats(
-                totalBytes = 64L * 1024 * 1024 * 1024,
-                usedBytes = 32L * 1024 * 1024 * 1024,
-                freeBytes = 32L * 1024 * 1024 * 1024
-            )
+        } catch (_: Exception) {
+            StorageStats()
         }
     }
 
@@ -179,7 +175,7 @@ object StorageUtils {
         return try {
             val digest = MessageDigest.getInstance("SHA-256")
             FileInputStream(file).use { fis ->
-                val headBuffer = ByteArray(sampleSize.coerceAtMost(len.toInt()))
+                val headBuffer = ByteArray(minOf(sampleSize.toLong(), len).toInt())
                 val headRead = fis.read(headBuffer)
                 if (headRead > 0) {
                     if (checkCancelled()) return null

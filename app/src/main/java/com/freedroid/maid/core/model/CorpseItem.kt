@@ -14,7 +14,7 @@ data class CorpseItem(
     val fileCount: Int,
     val suspectedPackage: String,
     val lastModified: Long,
-    val isSelected: Boolean = true
+    val isSelected: Boolean = false
 ) {
     val file: File get() = File(path)
 }

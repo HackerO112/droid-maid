@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.content.pm.PermissionInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -14,7 +15,9 @@ import android.os.storage.StorageManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.freedroid.maid.core.model.AppInfoItem
+import com.freedroid.maid.core.storage.DexoptStatus
 import com.freedroid.maid.core.storage.SafManager
+import com.freedroid.maid.core.storage.ShizukuManager
 import com.freedroid.maid.service.AppCleanerAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,6 +52,20 @@ data class AppCacheEntry(
     val isSelected: Boolean = true
 )
 
+data class RuntimePermissionItem(
+    val name: String,
+    val label: String,
+    val isGranted: Boolean
+)
+
+private data class AppLoadSnapshot(
+    val hasUsageStatsAccess: Boolean,
+    val isAccessibilityEnabled: Boolean,
+    val isShizukuRunning: Boolean,
+    val hasShizukuPermission: Boolean,
+    val apps: List<AppInfoItem>
+)
+
 data class AppManagerUiState(
     val apps: List<AppInfoItem> = emptyList(),
     val cacheCandidates: List<AppCacheEntry> = emptyList(),
@@ -59,6 +76,18 @@ data class AppManagerUiState(
     val sort: AppSort = AppSort.SIZE_DESC,
     val hasUsageStatsAccess: Boolean = false,
     val isAccessibilityEnabled: Boolean = false,
+    val isShizukuRunning: Boolean = false,
+    val hasShizukuPermission: Boolean = false,
+    val runtimePermissionPackageName: String? = null,
+    val runtimePermissions: List<RuntimePermissionItem> = emptyList(),
+    val isLoadingPermissions: Boolean = false,
+    val isUpdatingPermission: Boolean = false,
+    val permissionMessage: String? = null,
+    val dexoptPackageName: String? = null,
+    val dexoptStatus: DexoptStatus? = null,
+    val isCheckingDexopt: Boolean = false,
+    val isCompilingDexopt: Boolean = false,
+    val dexoptMessage: String? = null,
     val isAutomationRunning: Boolean = false,
     val currentAutomatingPkg: String? = null,
     val automationProgress: Pair<Int, Int> = Pair(0, 0),
@@ -77,7 +106,6 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
     private var loadJob: Job? = null
 
     init {
-        loadInstalledApps()
         observeAccessibilityState()
     }
 
@@ -117,10 +145,11 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
             _uiState.value = _uiState.value.copy(isLoading = true)
 
             val context = getApplication<Application>()
-            val hasUsage = SafManager.hasUsageStatsPermission(context)
-            val accessibilityEnabled = AppCleanerAccessibilityService.isAccessibilityServiceEnabled(context)
-
-            val list = withContext(Dispatchers.IO) {
+            val snapshot = withContext(Dispatchers.IO) {
+                val usageGranted = SafManager.hasUsageStatsPermission(context)
+                val a11yEnabled = AppCleanerAccessibilityService.isAccessibilityServiceEnabled(context)
+                val shizukuRunning = ShizukuManager.isRunning()
+                val shizukuPermission = ShizukuManager.hasPermission()
                 val pm = context.packageManager
                 val packages = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
@@ -129,13 +158,13 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
                     pm.getInstalledPackages(0)
                 }
 
-                val storageStatsManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && hasUsage) {
+                val storageStatsManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && usageGranted) {
                     context.getSystemService(Context.STORAGE_STATS_SERVICE) as? StorageStatsManager
                 } else null
 
                 val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
 
-                packages.mapNotNull { pkgInfo ->
+                val apps = packages.mapNotNull { pkgInfo ->
                     try {
                         val appInfo = pkgInfo.applicationInfo ?: return@mapNotNull null
                         val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
@@ -153,11 +182,16 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && storageStatsManager != null && storageManager != null) {
                             try {
                                 val uuid = StorageManager.UUID_DEFAULT
-                                val stats = storageStatsManager.queryStatsForPackage(uuid, pkgInfo.packageName, Process.myUserHandle())
+                                val stats = storageStatsManager.queryStatsForPackage(
+                                    uuid,
+                                    pkgInfo.packageName,
+                                    Process.myUserHandle()
+                                )
                                 apkSize = stats.appBytes
                                 dataSize = stats.dataBytes
                                 cacheSize = stats.cacheBytes
-                            } catch (_: Exception) {}
+                            } catch (_: Exception) {
+                            }
                         }
 
                         val total = apkSize + dataSize + cacheSize
@@ -188,8 +222,9 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
                         null
                     }
                 }
+                AppLoadSnapshot(usageGranted, a11yEnabled, shizukuRunning, shizukuPermission, apps)
             }
-
+            val list = snapshot.apps
             _rawApps = list
 
             val cacheEntries = list
@@ -212,10 +247,183 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
                 cacheCandidates = cacheEntries,
                 totalCacheBytes = totalCache,
                 isLoading = false,
-                hasUsageStatsAccess = hasUsage,
-                isAccessibilityEnabled = accessibilityEnabled
+                hasUsageStatsAccess = snapshot.hasUsageStatsAccess,
+                isAccessibilityEnabled = snapshot.isAccessibilityEnabled,
+                isShizukuRunning = snapshot.isShizukuRunning,
+                hasShizukuPermission = snapshot.hasShizukuPermission
             )
         }
+    }
+
+    fun requestShizukuPermission() {
+        ShizukuManager.requestPermission()
+    }
+
+    fun loadRuntimePermissions(packageName: String) {
+        if (_rawApps.none { it.packageName == packageName }) return
+        _uiState.value = _uiState.value.copy(
+            runtimePermissionPackageName = packageName,
+            runtimePermissions = emptyList(),
+            isLoadingPermissions = true,
+            permissionMessage = null
+        )
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { readDangerousRuntimePermissions(packageName) }
+            }
+            if (_uiState.value.runtimePermissionPackageName != packageName) return@launch
+            _uiState.value = _uiState.value.copy(
+                runtimePermissions = result.getOrDefault(emptyList()),
+                isLoadingPermissions = false,
+                permissionMessage = result.exceptionOrNull()?.message
+            )
+        }
+    }
+
+    fun clearRuntimePermissionState() {
+        _uiState.value = _uiState.value.copy(
+            runtimePermissionPackageName = null,
+            runtimePermissions = emptyList(),
+            isLoadingPermissions = false,
+            isUpdatingPermission = false,
+            permissionMessage = null
+        )
+    }
+
+    fun setRuntimePermission(packageName: String, permissionName: String, grant: Boolean) {
+        val state = _uiState.value
+        if (state.isUpdatingPermission || !state.hasShizukuPermission) return
+        if (state.runtimePermissionPackageName != packageName || _rawApps.none { it.packageName == packageName }) return
+        _uiState.value = _uiState.value.copy(isUpdatingPermission = true, permissionMessage = null)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val requested = readDangerousRuntimePermissions(packageName)
+                    check(requested.any { it.name == permissionName }) {
+                        "This app did not request that dangerous runtime permission."
+                    }
+                    ShizukuManager.setRuntimePermission(packageName, permissionName, grant).getOrThrow()
+                    readDangerousRuntimePermissions(packageName).also { updated ->
+                        check(updated.firstOrNull { it.name == permissionName }?.isGranted == grant) {
+                            "Android did not apply the requested permission change."
+                        }
+                    }
+                }
+            }
+            if (_uiState.value.runtimePermissionPackageName != packageName) return@launch
+            _uiState.value = _uiState.value.copy(
+                runtimePermissions = result.getOrDefault(_uiState.value.runtimePermissions),
+                isUpdatingPermission = false,
+                permissionMessage = result.fold(
+                    onSuccess = { "Permission change applied." },
+                    onFailure = { it.message ?: "Android could not change this permission." }
+                )
+            )
+        }
+    }
+
+    private fun readDangerousRuntimePermissions(packageName: String): List<RuntimePermissionItem> {
+        val pm = getApplication<Application>().packageManager
+        val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(
+                packageName,
+                PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong())
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+        }
+        return packageInfo.requestedPermissions.orEmpty().distinct().mapNotNull { name ->
+            val permissionInfo = try {
+                @Suppress("DEPRECATION")
+                pm.getPermissionInfo(name, 0)
+            } catch (_: PackageManager.NameNotFoundException) {
+                return@mapNotNull null
+            }
+
+            @Suppress("DEPRECATION")
+            val baseProtection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                permissionInfo.protection
+            } else {
+                permissionInfo.protectionLevel and PermissionInfo.PROTECTION_MASK_BASE
+            }
+            if (baseProtection != PermissionInfo.PROTECTION_DANGEROUS) return@mapNotNull null
+            RuntimePermissionItem(
+                name = name,
+                label = permissionInfo.loadLabel(pm).toString().ifBlank { name },
+                isGranted = pm.checkPermission(name, packageName) == PackageManager.PERMISSION_GRANTED
+            )
+        }.sortedBy { it.label.lowercase(Locale.ROOT) }
+    }
+
+    fun loadDexoptStatus(packageName: String) {
+        if (_rawApps.none { it.packageName == packageName }) return
+        _uiState.value = _uiState.value.copy(
+            dexoptPackageName = packageName,
+            dexoptStatus = null,
+            dexoptMessage = null,
+            isCheckingDexopt = true
+        )
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                when {
+                    !ShizukuManager.isRunning() -> Result.failure(IllegalStateException("Start Shizuku to inspect compiler status."))
+                    !ShizukuManager.hasPermission() -> Result.failure(IllegalStateException("Authorize Droid Maid in Shizuku first."))
+                    else -> ShizukuManager.getDexoptStatus(packageName)
+                }
+            }
+            if (_uiState.value.dexoptPackageName != packageName) return@launch
+            val status = result.getOrNull()
+            _uiState.value = _uiState.value.copy(
+                isCheckingDexopt = false,
+                dexoptStatus = status,
+                dexoptMessage = result.exceptionOrNull()?.message
+                    ?: if (status == null) "Android did not report dexopt status for this app; no compile was started." else null
+            )
+        }
+    }
+
+    fun compilePackageToSpeed(packageName: String) {
+        val state = _uiState.value
+        if (state.isCompilingDexopt || state.dexoptPackageName != packageName || state.dexoptStatus == null) return
+        if (state.dexoptStatus.filter.equals("speed", ignoreCase = true)) {
+            _uiState.value = state.copy(dexoptMessage = "Full-speed AOT is already reported; no work was needed.")
+            return
+        }
+        if (_rawApps.none { it.packageName == packageName }) return
+
+        _uiState.value = state.copy(isCompilingDexopt = true, dexoptMessage = null)
+        viewModelScope.launch {
+            val (compileResult, statusResult) = withContext(Dispatchers.IO) {
+                val compile = ShizukuManager.compilePackageToSpeed(packageName)
+                compile to if (compile.isSuccess) ShizukuManager.getDexoptStatus(packageName) else null
+            }
+            if (_uiState.value.dexoptPackageName != packageName) return@launch
+            val status = statusResult?.getOrNull()
+            val message = when {
+                compileResult.isFailure -> compileResult.exceptionOrNull()?.message
+                    ?: "Android rejected the compile request."
+
+                status?.filter.equals("speed", ignoreCase = true) -> "Android now reports full-speed AOT."
+                statusResult?.isFailure == true -> "Compile command completed, but Android could not verify the resulting filter."
+                else -> "Compile command completed; Android reports ${status?.filter ?: "an unknown filter"}."
+            }
+            _uiState.value = _uiState.value.copy(
+                isCompilingDexopt = false,
+                dexoptStatus = if (compileResult.isSuccess) status else _uiState.value.dexoptStatus,
+                dexoptMessage = message
+            )
+        }
+    }
+
+    fun clearDexoptState() {
+        _uiState.value = _uiState.value.copy(
+            dexoptPackageName = null,
+            dexoptStatus = null,
+            isCheckingDexopt = false,
+            isCompilingDexopt = false,
+            dexoptMessage = null
+        )
     }
 
     fun toggleCacheItem(packageName: String) {
@@ -237,7 +445,8 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
             return
         }
         if (!_uiState.value.isAccessibilityEnabled) {
-            _uiState.value = _uiState.value.copy(feedbackMessage = "Accessibility service required. Tap 'Enable' to grant permission.")
+            _uiState.value =
+                _uiState.value.copy(feedbackMessage = "Accessibility service required. Tap 'Enable' to grant permission.")
             return
         }
         AppCleanerAccessibilityService.startCleaningQueue(getApplication(), toClean)
@@ -323,7 +532,8 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             getApplication<Application>().startActivity(intent)
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        }
     }
 
     fun getUninstallIntent(packageName: String): Intent {
@@ -348,7 +558,10 @@ class AppManagerViewModel(application: Application) : AndroidViewModel(applicati
                     val pInfo = pm.getPackageInfo(packageName, 0)
                     val versionName = pInfo.versionName ?: "1.0"
 
-                    val backupDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "DroidMaid/Backups")
+                    val backupDir = File(
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                        "DroidMaid/Backups"
+                    )
                     if (!backupDir.exists()) backupDir.mkdirs()
 
                     val targetFile = File(backupDir, "${appLabel}_v${versionName}_${packageName}.apk")

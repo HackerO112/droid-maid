@@ -1,88 +1,91 @@
 package com.freedroid.maid.feature.junk
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.scale
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.freedroid.maid.core.model.JunkCategory
 import com.freedroid.maid.core.model.JunkItem
 import com.freedroid.maid.core.storage.StorageUtils
-import com.freedroid.maid.core.theme.CoralError
-import com.freedroid.maid.core.theme.CyanAccent
-import com.freedroid.maid.core.theme.GreenSuccess
-import com.freedroid.maid.core.theme.ObsidianBorder
-import com.freedroid.maid.core.theme.Slate400
-import com.freedroid.maid.core.theme.Slate700
-import com.freedroid.maid.core.theme.Slate800
-import com.freedroid.maid.core.theme.Slate850
-import com.freedroid.maid.core.theme.TealAccent
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.freedroid.maid.core.theme.DesignTokens
+import com.freedroid.maid.core.theme.PrismaTheme
+import com.freedroid.maid.ui.components.CosmicBackground
+import com.freedroid.maid.ui.components.CosmicScene
+import com.freedroid.maid.ui.components.PrismaJewelWell
+import com.freedroid.maid.ui.components.SleekAccordion
+import com.freedroid.maid.ui.components.SleekCard
+import com.freedroid.maid.ui.components.SleekEmptyState
+import com.freedroid.maid.ui.components.SleekPrimaryButton
+import com.freedroid.maid.ui.components.SleekSkeletonList
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,102 +96,268 @@ fun JunkScreen(
     val uiState by viewModel.uiState.collectAsState()
     var showConfirmDeleteDialog by remember { mutableStateOf(false) }
     val expandedCategories = remember { mutableStateMapOf<JunkCategory, Boolean>() }
+    val haptic = LocalHapticFeedback.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Junk Cleaner", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+    val cleaningResult = uiState.cleaningResult
+    if (cleaningResult != null) {
+        CleanupCelebrationScreen(
+            freedBytes = cleaningResult.bytesFreed,
+            deletedCount = cleaningResult.successfulDeletions,
+            onDone = {
+                viewModel.dismissResult()
+                onNavigateBack()
+            }
+        )
+        return
+    }
+
+    CosmicBackground(scene = CosmicScene.SCANNER) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            "Scan Results",
+                            fontWeight = FontWeight.Medium,
+                            fontSize = DesignTokens.Type.title,
+                            color = PrismaTheme.colors.textPrimary
                         )
-                    }
-                },
-                actions = {
-                    if (uiState.items.isNotEmpty()) {
-                        val allSelected = uiState.items.all { it.isSelected }
-                        TextButton(onClick = { viewModel.toggleSelectAll(!allSelected) }) {
-                            Text(
-                                text = if (allSelected) "Deselect All" else "Select All",
-                                color = TealAccent,
-                                fontWeight = FontWeight.SemiBold
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = onNavigateBack,
+                            modifier = Modifier.size(DesignTokens.TouchTarget.minSize)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = PrismaTheme.colors.textPrimary
                             )
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    },
+                    actions = {
+                        if (uiState.items.isNotEmpty()) {
+                            val allSelected = uiState.items.all { it.isSelected }
+                            OutlinedButton(
+                                onClick = {
+                                    val prev = allSelected
+                                    viewModel.toggleSelectAll(!prev)
+                                    scope.launch {
+                                        val res = snackbarHostState.showSnackbar(
+                                            message = if (prev) "Selection cleared" else "All items selected",
+                                            actionLabel = "Undo",
+                                            duration = SnackbarDuration.Short
+                                        )
+                                        if (res == SnackbarResult.ActionPerformed) {
+                                            viewModel.toggleSelectAll(prev)
+                                        }
+                                    }
+                                },
+                                shape = DesignTokens.Radius.buttonShape,
+                                modifier = Modifier
+                                    .padding(end = DesignTokens.Spacing.s8)
+                                    .heightIn(min = DesignTokens.TouchTarget.minSize)
+                            ) {
+                                Text(
+                                    text = if (allSelected) "Deselect" else "Select All",
+                                    color = PrismaTheme.colors.prismTeal,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = DesignTokens.Type.label
+                                )
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 )
-            )
-        },
-        bottomBar = {
-            if (uiState.items.isNotEmpty() && !uiState.isScanning) {
-                SurfaceBottomBar(
-                    selectedCount = uiState.selectedCount,
-                    selectedBytes = uiState.selectedBytes,
-                    isCleaning = uiState.isCleaning,
-                    onCleanClick = { showConfirmDeleteDialog = true }
-                )
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            // Live Scanning Status or Start Action
-            if (uiState.isScanning) {
-                ScanningProgressCard(
-                    progress = uiState.progress,
-                    onStop = { viewModel.stopScan() }
-                )
-            } else if (uiState.items.isEmpty()) {
-                if (uiState.hasScanned) {
-                    NoJunkFoundCard(onScanAgain = { viewModel.startScan() })
-                } else {
-                    EmptyOrInitialCard(
-                        isScanning = uiState.isScanning,
-                        onStartScan = { viewModel.startScan() }
-                    )
-                }
-            }
-
-            // Grouped Category List
-            LazyColumn(
+            },
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            containerColor = Color.Transparent
+        ) { paddingValues ->
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 80.dp)
+                    .padding(paddingValues)
             ) {
-                uiState.groupedItems.forEach { (category, items) ->
-                    val isExpanded = expandedCategories[category] ?: true
-                    val catSelected = items.all { it.isSelected }
-                    val catBytes = items.sumOf { it.size }
+                if (uiState.items.isNotEmpty() && !uiState.isScanning) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = DesignTokens.Spacing.s16, vertical = DesignTokens.Spacing.s8),
+                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s12)
+                    ) {
+                        SleekCard(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(DesignTokens.Radius.cardShape)
+                                        .background(PrismaTheme.colors.surfaceSubtle)
+                                        .border(1.dp, PrismaTheme.colors.prismMint, DesignTokens.Radius.cardShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = PrismaTheme.colors.prismMint,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(DesignTokens.Spacing.s12))
+                                Column {
+                                    Text(
+                                        text = StorageUtils.formatBytes(uiState.totalFoundBytes),
+                                        color = PrismaTheme.colors.textPrimary,
+                                        fontSize = DesignTokens.Type.hero,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = "Junk Ready to Clean",
+                                        color = PrismaTheme.colors.textSecondary,
+                                        fontSize = DesignTokens.Type.body
+                                    )
+                                }
+                            }
+                        }
 
-                    item(key = category.name) {
-                        CategoryHeaderCard(
-                            category = category,
-                            itemsCount = items.size,
-                            totalBytes = catBytes,
-                            isSelected = catSelected,
-                            isExpanded = isExpanded,
-                            onToggleSelect = { select -> viewModel.toggleCategory(category, select) },
-                            onToggleExpand = { expandedCategories[category] = !isExpanded }
+                        SleekPrimaryButton(
+                            text = if (uiState.isCleaning) "Cleaning selected items..." else "Clean Now (${StorageUtils.formatBytes(uiState.selectedBytes)})",
+                            icon = Icons.Default.FlashOn,
+                            enabled = uiState.selectedCount > 0 && !uiState.isCleaning,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                showConfirmDeleteDialog = true
+                            }
+                        )
+
+                        SleekCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            padding = DesignTokens.Spacing.s12
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Security,
+                                    contentDescription = null,
+                                    tint = PrismaTheme.colors.prismMint,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(DesignTokens.Spacing.s12))
+                                Column {
+                                    Text(
+                                        text = "Safe to clean",
+                                        color = PrismaTheme.colors.textPrimary,
+                                        fontSize = DesignTokens.Type.body,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = "Personal media and user documents stay untouched.",
+                                        color = PrismaTheme.colors.textSecondary,
+                                        fontSize = DesignTokens.Type.label,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                when {
+                    uiState.isScanning -> {
+                        ScanningProgressCard(
+                            progress = uiState.progress,
+                            onStop = { viewModel.stopScan() }
+                        )
+                        SleekSkeletonList(rowCount = 4)
+                    }
+                    uiState.items.isEmpty() -> {
+                        SleekEmptyState(
+                            icon = if (uiState.hasScanned) Icons.Default.Check else Icons.Default.Delete,
+                            message = if (uiState.hasScanned) {
+                                "No temporary cache or junk residues found."
+                            } else {
+                                "Scan safely removes cache, APKs, and logs."
+                            },
+                            ctaLabel = if (uiState.hasScanned) "Scan Again" else "Start Junk Scan",
+                            onCtaClick = { viewModel.startScan() },
+                            iconTint = if (uiState.hasScanned) PrismaTheme.colors.prismMint else PrismaTheme.colors.prismTeal,
+                            modifier = Modifier.weight(1f)
                         )
                     }
-
-                    if (isExpanded) {
-                        items(items, key = { it.id }) { item ->
-                            JunkItemRow(
-                                item = item,
-                                onToggle = { viewModel.toggleItem(item.id) },
-                                onInfo = { viewModel.setPreviewItem(item) }
+                    else -> {
+                        val prismaColors = PrismaTheme.colors
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = DesignTokens.Spacing.s16),
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s8),
+                            contentPadding = PaddingValues(
+                                top = DesignTokens.Spacing.s8,
+                                bottom = DesignTokens.Spacing.s32
                             )
+                        ) {
+                            uiState.groupedItems.forEach { (category, items) ->
+                                val isExpanded = expandedCategories[category] ?: false
+                                val catSelected = items.all { it.isSelected }
+                                val catBytes = items.sumOf { it.size }
+                                val (catIcon, catTint) = when (category) {
+                                    JunkCategory.CACHE_FILES, JunkCategory.THUMBNAIL_CACHE -> Icons.Default.Storage to prismaColors.textPrimary
+                                    JunkCategory.EMPTY_DIRECTORIES, JunkCategory.LOG_FILES -> Icons.Default.Folder to prismaColors.textPrimary
+                                    JunkCategory.OBSOLETE_APK, JunkCategory.APP_LEFTOVERS -> Icons.Default.Delete to prismaColors.prismCoral
+                                    else -> Icons.Default.Folder to prismaColors.textPrimary
+                                }
+
+                                item(key = category.name) {
+                                    SleekAccordion(
+                                        title = category.displayName,
+                                        subtitle = "${items.size} items • ${StorageUtils.formatBytes(catBytes)}",
+                                        icon = catIcon,
+                                        iconTint = catTint,
+                                        expanded = isExpanded,
+                                        onToggle = { expandedCategories[category] = !isExpanded }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(bottom = DesignTokens.Spacing.s8),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = "Include category in cleanup",
+                                                color = PrismaTheme.colors.textSecondary,
+                                                fontSize = DesignTokens.Type.label,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                            Checkbox(
+                                                checked = catSelected,
+                                                onCheckedChange = { select -> viewModel.toggleCategory(category, select) },
+                                                colors = CheckboxDefaults.colors(
+                                                    checkedColor = PrismaTheme.colors.textPrimary,
+                                                    checkmarkColor = PrismaTheme.colors.ctaInk,
+                                                    uncheckedColor = PrismaTheme.colors.textMuted
+                                                ),
+                                                modifier = Modifier.defaultMinSize(
+                                                    minWidth = DesignTokens.TouchTarget.minSize,
+                                                    minHeight = DesignTokens.TouchTarget.minSize
+                                                )
+                                            )
+                                        }
+                                        Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s8)) {
+                                            items.forEach { item ->
+                                                JunkItemRow(
+                                                    item = item,
+                                                    onToggle = { viewModel.toggleItem(item.id) },
+                                                    onInfo = { viewModel.setPreviewItem(item) }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -196,16 +365,23 @@ fun JunkScreen(
         }
     }
 
-    // Confirmation Dialog before deletion
     if (showConfirmDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showConfirmDeleteDialog = false },
+            shape = DesignTokens.Radius.cardShape,
             title = {
-                Text(text = "Confirm Safe Deletion", fontWeight = FontWeight.Bold)
+                Text(
+                    text = "Confirm Safe Deletion",
+                    fontSize = DesignTokens.Type.title,
+                    fontWeight = FontWeight.Medium,
+                    color = PrismaTheme.colors.textPrimary
+                )
             },
             text = {
                 Text(
-                    text = "Are you sure you want to permanently delete ${uiState.selectedCount} items (${StorageUtils.formatBytes(uiState.selectedBytes)})?\n\nThis operation will remove temporary caches, obsolete APKs, and empty directories. It cannot be undone."
+                    text = "Permanently remove ${uiState.selectedCount} items (${StorageUtils.formatBytes(uiState.selectedBytes)})?",
+                    fontSize = DesignTokens.Type.body,
+                    color = PrismaTheme.colors.textSecondary
                 )
             },
             confirmButton = {
@@ -214,73 +390,137 @@ fun JunkScreen(
                         showConfirmDeleteDialog = false
                         viewModel.cleanSelected()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = CoralError)
+                    shape = DesignTokens.Radius.buttonShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = PrismaTheme.colors.prismCoral, contentColor = PrismaTheme.colors.ctaInk),
+                    modifier = Modifier.heightIn(min = DesignTokens.TouchTarget.minSize)
                 ) {
-                    Text("Delete Permanently")
+                    Text("Clean Permanently", fontWeight = FontWeight.Medium, fontSize = DesignTokens.Type.body)
                 }
             },
             dismissButton = {
-                OutlinedButton(onClick = { showConfirmDeleteDialog = false }) {
-                    Text("Cancel")
+                OutlinedButton(
+                    onClick = { showConfirmDeleteDialog = false },
+                    shape = DesignTokens.Radius.buttonShape,
+                    modifier = Modifier.heightIn(min = DesignTokens.TouchTarget.minSize)
+                ) {
+                    Text("Cancel", color = PrismaTheme.colors.textSecondary, fontSize = DesignTokens.Type.body)
                 }
-            }
+            },
+            containerColor = PrismaTheme.colors.surfaceCard
         )
     }
 
-    // Item Detail / Preview Dialog
     uiState.selectedItemForPreview?.let { item ->
-        ItemDetailDialog(
+        ItemDetailBottomSheet(
             item = item,
             onDismiss = { viewModel.setPreviewItem(null) }
         )
     }
+}
 
-    // Cleaning Result Dialog
-    uiState.cleaningResult?.let { result ->
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissResult() },
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = if (result.failedDeletions == 0) Icons.Default.CheckCircle else Icons.Default.Info,
-                        contentDescription = null,
-                        tint = if (result.failedDeletions == 0) GreenSuccess else CoralError
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "Cleanup Finished", fontWeight = FontWeight.Bold)
-                }
-            },
-            text = {
-                Column {
-                    Text(
-                        text = "Successfully deleted ${result.successfulDeletions} items.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Space freed: ${StorageUtils.formatBytes(result.bytesFreed)}",
-                        fontWeight = FontWeight.Bold,
-                        color = TealAccent
-                    )
-                    if (result.failedDeletions > 0) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "${result.failedDeletions} items could not be deleted due to Android file access permissions.",
-                            color = CoralError,
-                            style = MaterialTheme.typography.bodySmall
+/**
+ * Screen 8 — Cosmic Cleanup Celebration Screen powered by Forma 3D Orbital Checkmark Badge
+ */
+@Composable
+fun CleanupCelebrationScreen(
+    freedBytes: Long,
+    deletedCount: Int,
+    onDone: () -> Unit
+) {
+    val c = PrismaTheme.colors
+    var revealed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { revealed = true }
+    val emblemScale by animateFloatAsState(
+        targetValue = if (revealed) 1f else 0.78f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "celebration_reveal"
+    )
+    CosmicBackground(
+        scene = CosmicScene.CELEBRATION,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = DesignTokens.Spacing.s24)
+                .align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            // Triple concentric machined keynote reveal rings (0% idle CPU after mount settle)
+            Box(
+                modifier = Modifier
+                    .scale(emblemScale)
+                    .size(136.dp)
+                    .clip(CircleShape)
+                    .border(1.dp, c.prismMint.copy(alpha = 0.22f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(104.dp)
+                        .clip(CircleShape)
+                        .background(c.surfaceCard)
+                        .border(1.dp, c.prismMint.copy(alpha = 0.55f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(CircleShape)
+                            .background(c.surfaceSubtle)
+                            .border(1.dp, c.borderMid, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Complete",
+                            tint = c.prismMint,
+                            modifier = Modifier.size(34.dp)
                         )
                     }
                 }
-            },
-            confirmButton = {
-                Button(
-                    onClick = { viewModel.dismissResult() },
-                    colors = ButtonDefaults.buttonColors(containerColor = TealAccent)
-                ) {
-                    Text("Done", color = MaterialTheme.colorScheme.background)
-                }
             }
-        )
+
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.s24))
+
+            Text(
+                text = "CLEANUP COMPLETE",
+                color = c.textMuted,
+                fontSize = DesignTokens.Type.label,
+                fontWeight = FontWeight.Medium
+            )
+
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.s8))
+
+            Text(
+                text = StorageUtils.formatBytes(freedBytes),
+                color = c.textPrimary,
+                fontSize = DesignTokens.Type.hero,
+                fontWeight = FontWeight.Medium,
+                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
+            )
+
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.s4))
+
+            Text(
+                text = "Reclaimed across $deletedCount items",
+                color = c.textSecondary,
+                fontSize = DesignTokens.Type.body,
+                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
+            )
+
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.s32))
+
+            SleekPrimaryButton(
+                text = "Done",
+                icon = Icons.Default.Check,
+                onClick = onDone
+            )
+        }
     }
 }
 
@@ -289,261 +529,73 @@ fun ScanningProgressCard(
     progress: com.freedroid.maid.core.model.ScanProgress,
     onStop: () -> Unit
 ) {
-    Card(
+    SleekCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
-            .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
-        colors = CardDefaults.cardColors(containerColor = Slate850),
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = progress.phase.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = TealAccent
-                    )
-                    Text(
-                        text = progress.currentPath,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Slate400,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                IconButton(onClick = onStop) {
-                    Icon(
-                        imageVector = Icons.Default.Stop,
-                        contentDescription = "Stop Scan",
-                        tint = CoralError
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-            LinearProgressIndicator(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp)),
-                color = TealAccent,
-                trackColor = Slate800
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "${progress.filesScannedCount} files examined",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Slate400
-                )
-                Text(
-                    text = "${progress.itemsFoundCount} junk found (${StorageUtils.formatBytes(progress.bytesFound)})",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = CyanAccent
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun NoJunkFoundCard(onScanAgain: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape)
-                    .background(Slate850),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    modifier = Modifier.size(44.dp),
-                    tint = TealAccent
-                )
-            }
-            Spacer(modifier = Modifier.height(18.dp))
-            Text(
-                text = "NO Junk Files Found",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Your device storage is clean and optimized! No temporary caches, obsolete APKs, or empty directories found.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Slate400,
-                modifier = Modifier.padding(horizontal = 24.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(TealAccent.copy(alpha = 0.12f))
-                    .border(0.5.dp, TealAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = "Clean Storage Status Verified",
-                    color = TealAccent,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Spacer(modifier = Modifier.height(20.dp))
-            Button(
-                onClick = onScanAgain,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = TealAccent,
-                    contentColor = MaterialTheme.colorScheme.background
-                ),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Scan Again", fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-@Composable
-fun EmptyOrInitialCard(
-    isScanning: Boolean,
-    onStartScan: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape)
-                    .background(Slate850),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CleaningServices,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    tint = TealAccent
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "Clean Application & System Junk",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Scans caches, logs, obsolete APKs, and empty directories safely without deleting personal files.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Slate400,
-                modifier = Modifier.padding(horizontal = 24.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-            Button(
-                onClick = onStartScan,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = TealAccent,
-                    contentColor = MaterialTheme.colorScheme.background
-                ),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Start Junk Scan", fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-@Composable
-fun CategoryHeaderCard(
-    category: JunkCategory,
-    itemsCount: Int,
-    totalBytes: Long,
-    isSelected: Boolean,
-    isExpanded: Boolean,
-    onToggleSelect: (Boolean) -> Unit,
-    onToggleExpand: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, ObsidianBorder, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Slate850)
+            .padding(horizontal = DesignTokens.Spacing.s16, vertical = DesignTokens.Spacing.s8)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Checkbox(
-                checked = isSelected,
-                onCheckedChange = onToggleSelect,
-                colors = CheckboxDefaults.colors(
-                    checkedColor = TealAccent,
-                    checkmarkColor = MaterialTheme.colorScheme.background
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = progress.phase.title,
+                    color = PrismaTheme.colors.prismTeal,
+                    fontSize = DesignTokens.Type.body,
+                    fontWeight = FontWeight.Medium
                 )
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable { onToggleExpand() }
+                Text(
+                    text = progress.currentPath,
+                    color = PrismaTheme.colors.textSecondary,
+                    fontSize = DesignTokens.Type.label,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(
+                onClick = onStop,
+                modifier = Modifier.size(DesignTokens.TouchTarget.minSize)
             ) {
-                Text(
-                    text = category.displayName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "$itemsCount items · ${StorageUtils.formatBytes(totalBytes)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Slate400
-                )
-            }
-            IconButton(onClick = onToggleExpand) {
                 Icon(
-                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    contentDescription = "Expand",
-                    tint = Slate400
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Stop Scan",
+                    tint = PrismaTheme.colors.prismCoral
                 )
             }
+        }
+
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.s8))
+
+        LinearProgressIndicator(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(DesignTokens.Radius.cardShape),
+            color = PrismaTheme.colors.prismTeal,
+            trackColor = PrismaTheme.colors.surfaceSubtle
+        )
+
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.s8))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "${progress.filesScannedCount} examined",
+                color = PrismaTheme.colors.textSecondary,
+                fontSize = DesignTokens.Type.label,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = "${progress.itemsFoundCount} found (${StorageUtils.formatBytes(progress.bytesFound)})",
+                color = PrismaTheme.colors.textPrimary,
+                fontSize = DesignTokens.Type.label,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }
@@ -554,69 +606,124 @@ fun JunkItemRow(
     onToggle: () -> Unit,
     onInfo: () -> Unit
 ) {
-    Card(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .border(0.5.dp, ObsidianBorder, RoundedCornerShape(12.dp)),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Slate800)
+            .defaultMinSize(minHeight = DesignTokens.TouchTarget.minSize)
+            .clip(DesignTokens.Radius.cardShape)
+            .background(PrismaTheme.colors.surfaceSubtle)
+            .border(1.dp, PrismaTheme.colors.borderHair, DesignTokens.Radius.cardShape)
+            .clickable(onClick = onToggle)
+            .padding(horizontal = DesignTokens.Spacing.s8, vertical = DesignTokens.Spacing.s8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
         ) {
             Checkbox(
                 checked = item.isSelected,
                 onCheckedChange = { onToggle() },
                 colors = CheckboxDefaults.colors(
-                    checkedColor = TealAccent,
-                    checkmarkColor = MaterialTheme.colorScheme.background
+                    checkedColor = PrismaTheme.colors.textPrimary,
+                    checkmarkColor = PrismaTheme.colors.ctaInk,
+                    uncheckedColor = PrismaTheme.colors.textMuted
+                ),
+                modifier = Modifier.defaultMinSize(
+                    minWidth = DesignTokens.TouchTarget.minSize,
+                    minHeight = DesignTokens.TouchTarget.minSize
                 )
             )
-            Icon(
-                imageVector = if (item.isDirectory) Icons.Default.Folder else Icons.Default.InsertDriveFile,
-                contentDescription = null,
-                tint = if (item.isDirectory) CyanAccent else Slate400,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable { onToggle() }
-            ) {
+            Spacer(modifier = Modifier.width(DesignTokens.Spacing.s8))
+            Column {
                 Text(
                     text = item.name,
-                    style = MaterialTheme.typography.bodyMedium,
+                    color = PrismaTheme.colors.textPrimary,
+                    fontSize = DesignTokens.Type.body,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = item.path,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Slate400,
+                    color = PrismaTheme.colors.textMuted,
+                    fontSize = DesignTokens.Type.label,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = StorageUtils.formatBytes(item.size),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = TealAccent
+                color = PrismaTheme.colors.prismTeal,
+                fontSize = DesignTokens.Type.label,
+                fontWeight = FontWeight.Medium
             )
-            IconButton(onClick = onInfo, modifier = Modifier.size(32.dp)) {
+            IconButton(
+                onClick = onInfo,
+                modifier = Modifier.size(DesignTokens.TouchTarget.minSize)
+            ) {
                 Icon(
                     imageVector = Icons.Default.Info,
                     contentDescription = "Details",
-                    tint = Slate400,
-                    modifier = Modifier.size(16.dp)
+                    tint = PrismaTheme.colors.textSecondary
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ItemDetailBottomSheet(
+    item: JunkItem,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = DesignTokens.Radius.bottomSheetShape,
+        containerColor = PrismaTheme.colors.surfaceCard,
+        contentColor = PrismaTheme.colors.textPrimary
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = DesignTokens.Spacing.s24, vertical = DesignTokens.Spacing.s16),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s12)
+        ) {
+            Text(
+                text = item.name,
+                fontSize = DesignTokens.Type.title,
+                fontWeight = FontWeight.Medium,
+                color = PrismaTheme.colors.textPrimary
+            )
+            Text(
+                text = "Category: ${item.category.displayName}",
+                fontSize = DesignTokens.Type.body,
+                color = PrismaTheme.colors.textSecondary
+            )
+            Text(
+                text = "Size: ${StorageUtils.formatBytes(item.size)}",
+                fontSize = DesignTokens.Type.body,
+                color = PrismaTheme.colors.prismTeal
+            )
+            Text(
+                text = "Path: ${item.path}",
+                fontSize = DesignTokens.Type.label,
+                fontWeight = FontWeight.Medium,
+                color = PrismaTheme.colors.textMuted
+            )
+            SleekPrimaryButton(
+                text = "Close Details",
+                onClick = onDismiss
+            )
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.s16))
         }
     }
 }
@@ -628,95 +735,55 @@ fun SurfaceBottomBar(
     isCleaning: Boolean,
     onCleanClick: () -> Unit
 ) {
-    Card(
+    SleekCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
-            .border(1.dp, ObsidianBorder, RoundedCornerShape(20.dp)),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Slate850)
+            .padding(DesignTokens.Spacing.s16),
+        padding = DesignTokens.Spacing.s16
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
                 Text(
                     text = "$selectedCount items selected",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Slate400
+                    fontSize = DesignTokens.Type.label,
+                    fontWeight = FontWeight.Medium,
+                    color = PrismaTheme.colors.textSecondary
                 )
                 Text(
                     text = StorageUtils.formatBytes(selectedBytes),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = TealAccent
+                    fontSize = DesignTokens.Type.title,
+                    fontWeight = FontWeight.Medium,
+                    color = PrismaTheme.colors.prismTeal
                 )
             }
             Button(
                 onClick = onCleanClick,
                 enabled = selectedCount > 0 && !isCleaning,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = TealAccent,
-                    contentColor = MaterialTheme.colorScheme.background
+                    containerColor = PrismaTheme.colors.textPrimary,
+                    contentColor = PrismaTheme.colors.ctaInk,
+                    disabledContainerColor = PrismaTheme.colors.surfaceSubtle,
+                    disabledContentColor = PrismaTheme.colors.textMuted
                 ),
-                shape = RoundedCornerShape(14.dp)
+                shape = DesignTokens.Radius.buttonShape,
+                modifier = Modifier.heightIn(min = DesignTokens.TouchTarget.minSize)
             ) {
-                if (isCleaning) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.background
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Cleaning...")
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Clean", fontWeight = FontWeight.Bold)
-                }
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(DesignTokens.Spacing.s8))
+                Text(
+                    text = if (isCleaning) "Cleaning..." else "Clean",
+                    fontWeight = FontWeight.Medium,
+                    fontSize = DesignTokens.Type.body
+                )
             }
         }
-    }
-}
-
-@Composable
-fun ItemDetailDialog(
-    item: JunkItem,
-    onDismiss: () -> Unit
-) {
-    val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = item.name, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DetailRow("Type", if (item.isDirectory) "Directory" else "File")
-                DetailRow("Category", item.category.displayName)
-                DetailRow("Size", StorageUtils.formatBytes(item.size))
-                DetailRow("Modified", dateFormat.format(Date(item.lastModified)))
-                DetailRow("Full Path", item.path)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Close", color = TealAccent)
-            }
-        }
-    )
-}
-
-@Composable
-fun DetailRow(label: String, value: String) {
-    Column {
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = Slate400)
-        Text(text = value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
     }
 }

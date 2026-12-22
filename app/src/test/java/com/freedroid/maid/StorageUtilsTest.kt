@@ -84,4 +84,14 @@ class StorageUtilsTest {
         // Known SHA-256 for "hello world"
         assertEquals("b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9", hash)
     }
+
+    @Test
+    fun testComputePartialHashSupportsFilesLargerThanTwoGiB() {
+        val file = tempFolder.newFile("large_sparse.bin")
+        java.io.RandomAccessFile(file, "rw").use {
+            it.setLength(Int.MAX_VALUE.toLong() + 1L)
+        }
+
+        assertNotNull(StorageUtils.computePartialHash(file))
+    }
 }

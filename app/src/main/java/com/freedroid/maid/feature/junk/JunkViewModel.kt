@@ -1,6 +1,7 @@
 package com.freedroid.maid.feature.junk
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.freedroid.maid.DroidMaidApp
@@ -45,12 +46,21 @@ class JunkViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = (application as DroidMaidApp).database
     private val scanner = FileSystemScanner(application)
+    private val prefs = application.getSharedPreferences("droidmaid_storage_cache", Context.MODE_PRIVATE)
 
     private val _uiState = MutableStateFlow(JunkUiState())
     val uiState: StateFlow<JunkUiState> = _uiState.asStateFlow()
 
     private var scanJob: Job? = null
     private var cleanJob: Job? = null
+
+    private fun persistJunkSnapshot(bytes: Long, count: Int) {
+        prefs.edit()
+            .putLong("last_junk_bytes", bytes.coerceAtLeast(0L))
+            .putInt("last_junk_count", count.coerceAtLeast(0))
+            .putLong("last_junk_timestamp", System.currentTimeMillis())
+            .apply()
+    }
 
     fun startScan() {
         if (_uiState.value.isScanning) return
@@ -73,6 +83,9 @@ class JunkViewModel(application: Application) : AndroidViewModel(application) {
 
             withContext(Dispatchers.IO) {
                 scanner.scanJunkFiles(exclusions, customRules).collect { (progress, items) ->
+                    if (!progress.isScanning) {
+                        persistJunkSnapshot(items.sumOf { it.size }, items.size)
+                    }
                     _uiState.value = _uiState.value.copy(
                         progress = progress,
                         items = items,
@@ -86,9 +99,10 @@ class JunkViewModel(application: Application) : AndroidViewModel(application) {
 
     fun stopScan() {
         scanJob?.cancel()
-        _uiState.value = _uiState.value.copy(
+        val current = _uiState.value
+        _uiState.value = current.copy(
             isScanning = false,
-            progress = _uiState.value.progress.copy(isScanning = false)
+            progress = current.progress.copy(isScanning = false)
         )
     }
 
@@ -127,6 +141,7 @@ class JunkViewModel(application: Application) : AndroidViewModel(application) {
             var successCount = 0
             var failCount = 0
             val errors = mutableListOf<String>()
+            val deletedIds = mutableSetOf<String>()
 
             withContext(Dispatchers.IO) {
                 for (item in toClean) {
@@ -136,6 +151,7 @@ class JunkViewModel(application: Application) : AndroidViewModel(application) {
                     if (deleted) {
                         freedBytes += length
                         successCount++
+                        deletedIds.add(item.id)
                     } else {
                         failCount++
                         errors.add("Could not delete ${file.name}")
@@ -156,7 +172,10 @@ class JunkViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
 
-            val remaining = _uiState.value.items.filter { !it.isSelected }
+            // Keep items that failed to delete so displayed junk reflects reality on disk
+            val remaining = _uiState.value.items.filter { it.id !in deletedIds }
+            persistJunkSnapshot(remaining.sumOf { it.size }, remaining.size)
+
             val result = CleaningResult(
                 operationType = "Junk Cleanup",
                 totalFilesAttempted = toClean.size,
