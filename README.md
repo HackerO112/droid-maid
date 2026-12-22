@@ -105,6 +105,19 @@ Build a debug APK locally with `./gradlew assembleDebug`. Release artifacts in `
 
 ---
 
+---
+
+## 🆓 Free alternative to paid tools
+
+Droid Maid is free and open source under GPLv3. It replaces paid Android cleaner subscriptions with on-device tools:
+
+| Paid tool | What people pay for | Free alternative in Droid Maid |
+| :--- | :--- | :--- |
+| **SD Maid 2 / SE Pro** | Paid Pro features for Android cleaning and storage analysis | Free junk cleaner, duplicate finder, storage analyzer, app manager and media cleanup |
+| **CCleaner Pro** | Subscription for automated cleaning and support | Free offline scanning and verified cleaning with no ads |
+| **Avast Cleanup Premium** | Subscription for junk cleaning and app management | Free cache, APK, log and leftover cleanup plus app size breakdown |
+| **Norton Utilities Ultimate** | Subscription for Android cleanup and performance tools | Free duplicate finder, large-media cleanup, image compression and cleaning history |
+
 ## 📄 License
 
 Droid Maid is licensed under the [GNU General Public License v3.0](LICENSE).
