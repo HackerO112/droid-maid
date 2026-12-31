@@ -1,6 +1,6 @@
 <img src=".github/readme-cover.svg" width="100%" alt="Droid Maid — See what takes up space." />
 
-[What you can do](#guide-1)　·　[Install](#guide-2)　·　[Signing](#guide-3)
+[Visual tour](#tour)　·　[What you can do](#guide-1)　·　[Install](#guide-2)　·　[Signing](#guide-3)
 
 # Droid Maid
 
@@ -12,6 +12,18 @@ Use Storage Analyzer to find the biggest categories. Review duplicates or old do
 <sub>I built this project with substantial help from AI tools, from early design through code and revisions.</sub>
 
 ---
+
+<a name="tour"></a>
+
+## Review storage before cleanup
+
+<a href=".github/walkthrough.jpg"><img src=".github/walkthrough.jpg" width="100%" alt="A storage breakdown beside a review screen with selected cleanup categories." /></a>
+
+<sub>UI illustrations based on the Android source. File sizes are examples.</sub>
+
+1. Open **Storage Analyzer** and locate the categories using the most space.
+2. Use **Scan junk** to identify cleanup candidates.
+3. Review the selection before cleaning. Check **Cleaning History** afterwards.
 
 ## ✨ Highlights
 
