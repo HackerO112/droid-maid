@@ -1,21 +1,15 @@
-<div align="center">
+<img src=".github/readme-cover.svg" width="100%" alt="Droid Maid — See what takes up space." />
 
-# 🧹 Droid Maid
+[What you can do](#guide-1)　·　[Install](#guide-2)　·　[Signing](#guide-3)
 
-### Open-source Android storage tools, built with privacy in mind
+# Droid Maid
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Android-8.0%2B%20%7C%20API%2026%E2%80%9336-3DDC84?logo=android&logoColor=white)](#installation--artifacts)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.20-7F52FF?logo=kotlin&logoColor=white)](#tech-stack)
-[![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](#tech-stack)
+Use Storage Analyzer to find the biggest categories. Review duplicates or old downloads before choosing what to remove. Standard cleaning works without root or Shizuku.
 
-**Scan, understand, and manage storage on your device. No ads. No cloud telemetry.**
+> **Review before removing**  
+> Use Duplicate Finder to compare copies. Keep the file in the location you actually use.
 
-</div>
-
----
-
-Droid Maid is a free, open-source Android storage and maintenance toolkit. It focuses on on-device operations, understandable results, and giving you control over what gets removed. Standard cleaning features do not require root or Shizuku.
+<sub>I built this project with substantial help from AI tools, from early design through code and revisions.</sub>
 
 ---
 
@@ -29,6 +23,8 @@ Droid Maid is a free, open-source Android storage and maintenance toolkit. It fo
 - **Fast Cold Start**: Heavy screens (Apps, Media Cleanup, Storage Analyzer) load on demand instead of blocking launch.
 
 ---
+
+<a name="guide-1"></a>
 
 ## 🧰 What you can do
 
@@ -81,9 +77,13 @@ Droid Maid is a free, open-source Android storage and maintenance toolkit. It fo
 
 ---
 
+<a name="guide-3"></a>
+
 ## 🔐 Release signing
 
 Release signing credentials are read from `DROID_MAID_STORE_PASSWORD` and `DROID_MAID_KEY_PASSWORD`; `DROID_MAID_KEYSTORE` and `DROID_MAID_KEY_ALIAS` can override the default local keystore path and alias. Without the password variables, release artifacts are unsigned. Keep the keystore and credentials out of source control. A signing key whose password has been exposed must not be treated as private; plan any rotation around Android's app-signing/update requirements.
+
+<a name="guide-2"></a>
 
 ## 📲 Installation & Artifacts
 
@@ -102,8 +102,6 @@ Build a debug APK locally with `./gradlew assembleDebug`. Release artifacts in `
 - **Shizuku API**: 13.1.5
 - **Compile SDK**: 36 (Android 16)
 - **Min SDK**: 26 (Android 8.0)
-
----
 
 ---
 
